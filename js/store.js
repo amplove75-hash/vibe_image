@@ -8,7 +8,7 @@ const denied = e => /permission.denied/i.test((e.code || '') + ' ' + e.message);
 function explain(e) {
   const c = e.code || '';
   if (/operation-not-allowed|configuration-not-found|admin-restricted/.test(c)) return new Error('Firebase에서 로그인 방법(익명, Google)을 켜 주세요.');
-  if (/operation-not-supported/.test(c)) return new Error(location.protocol === 'file:' ? '내 컴퓨터의 파일로 열려 있어요. https://amplove75-hash.github.io/vibe_image/ 주소로 들어와 주세요.' : '이 창에서는 로그인할 수 없어요. 크롬에서 새 탭으로 열고, 쿠키 차단을 풀어 주세요.');
+  if (/operation-not-supported/.test(c)) return new Error(location.protocol === 'file:' ? '내 컴퓨터의 파일로 열려 있어요. https://amplove75-hash.github.io/vibe_image/ 주소로 들어와 주세요.' : '이 창에서는 로그인할 수 없어요. 크롬에서 새 탭으로 열어 주세요.');
   if (/unauthorized-domain/.test(c)) return new Error('Firebase 인증의 승인된 도메인에 이 사이트 주소를 추가해 주세요.');
   if (/popup-(closed|cancelled)|cancelled-popup/.test(c)) return new Error('로그인 창이 닫혔어요. 다시 눌러 주세요.');
   if (/popup-blocked/.test(c)) return new Error('팝업이 막혔어요. 주소창에서 팝업을 허용해 주세요.');
