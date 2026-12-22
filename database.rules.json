@@ -1,0 +1,268 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "config": {
+      "owner": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+      }
+    },
+    "classes": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        ".read": "auth != null",
+        ".validate": "newData.hasChildren(['name','open'])"
+      }
+    },
+    "state": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        ".read": "auth != null && root.child('members').child($code).child(auth.uid).exists()"
+      }
+    },
+    "students": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$sid": {
+          ".read": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+          ".write": "auth != null && newData.child('uid').val() === auth.uid && ((!data.exists() && root.child('classes').child($code).child('open').val() === true) || data.child('uid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['nick','uid'])",
+          "nick": {
+            ".validate": "newData.isString() && newData.val().length <= 12 && newData.val().length > 0"
+          },
+          "uid": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "members": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$uid": {
+          ".read": "auth != null && $uid === auth.uid",
+          ".write": "auth != null && $uid === auth.uid && (!newData.exists() || root.child('students').child($code).child(newData.val()).child('uid').val() === auth.uid)",
+          ".validate": "newData.isString()"
+        }
+      }
+    },
+    "claims": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$sid": {
+          ".read": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+          ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || (newData.child('uid').val() === auth.uid && root.child('students').child($code).child($sid).exists()))",
+          "uid": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "nick": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "presence": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$sid": {
+          ".read": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+          ".write": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+          "page": {
+            ".validate": "newData.isNumber()"
+          },
+          "hand": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "mood": {
+            ".validate": "newData.isString() && newData.val().length <= 4"
+          },
+          "on": {
+            ".validate": "newData.isBoolean()"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "answers": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$page": {
+          "$sid": {
+            ".read": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+            ".write": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+            ".validate": "$page.matches(/^p[0-9]{1,3}$/)",
+            "v": {
+              ".validate": "newData.isString() && newData.val().length <= 20000"
+            },
+            "pct": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "$x": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "progress": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$sid": {
+          ".read": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+          ".write": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+          "$page": {
+            ".validate": "$page.matches(/^p[0-9]{1,3}$/) && newData.isNumber()"
+          }
+        }
+      }
+    },
+    "works": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$sid": {
+          ".read": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+            ".validate": "newData.hasChildren(['title','img','nick'])",
+            "nick": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "title": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "tool": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "prompt": {
+              ".validate": "newData.isString() && newData.val().length <= 600"
+            },
+            "desc": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "img": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "lesson": {
+              ".validate": "newData.isNumber()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$x": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "gallery": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        ".read": "auth != null && root.child('members').child($code).child(auth.uid).exists()",
+        "$id": {
+          ".write": "auth != null && !newData.exists() && (!data.exists() || root.child('students').child($code).child(data.child('sid').val()).child('uid').val() === auth.uid)"
+        }
+      }
+    },
+    "feedback": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$id": {
+          ".read": "auth != null && root.child('students').child($code).child(root.child('gallery').child($code).child($id).child('sid').val()).child('uid').val() === auth.uid",
+          "$sid": {
+            ".read": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+            ".write": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid && root.child('gallery').child($code).child($id).exists()",
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            }
+          }
+        }
+      }
+    },
+    "sent": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$sid": {
+          ".read": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && root.child('students').child($code).child($sid).child('uid').val() === auth.uid",
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$id": {
+          ".read": "auth != null && root.child('members').child($code).child(auth.uid).exists()",
+          ".write": "auth != null && ((!data.exists() && root.child('students').child($code).child(newData.child('sid').val()).child('uid').val() === auth.uid) || (!newData.exists() && root.child('students').child($code).child(data.child('sid').val()).child('uid').val() === auth.uid))",
+          "sid": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "d": {
+            ".validate": "newData.isString() && newData.val().length <= 700000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/)"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "thumbs": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid",
+      "$code": {
+        "$id": {
+          ".read": "auth != null && root.child('members').child($code).child(auth.uid).exists()",
+          ".write": "auth != null && ((!data.exists() && root.child('students').child($code).child(newData.child('sid').val()).child('uid').val() === auth.uid) || (!newData.exists() && root.child('students').child($code).child(data.child('sid').val()).child('uid').val() === auth.uid))",
+          "sid": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "d": {
+            ".validate": "newData.isString() && newData.val().length <= 60000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/)"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}
