@@ -80,10 +80,10 @@ function Student(root,raw,opt={}){
     const el=o.$('.scr');if(!el)return;el.scrollTop=0;cam?.stop();cam=null;
     if(view==='class'){
       const F=ACT[page]||[],l=lessonOf(page);
-      el.innerHTML=`<div class="cols"><div style="display:grid;gap:10px"><div class="slide"></div>${HELP[l]?`<div class="row"><button class="sm" data-a="help" data-v="${HELP[l]}">막혔을 때 보는 해결표</button></div>`:''}</div><div class="card act"><div class="row"><h2>${E(title(page))}</h2><span class="tag">${E(badge(page))}</span><span class="sp"></span><span class="m sv" role="status"></span></div>${F.length?F.map((f,i)=>field(f,i)).join(''):`<p>${badge(page)==='문제 해결'?'지금 겪는 문제를 표에서 찾아보세요. 그래도 안 되면 손을 들어 주세요.':'이 쪽은 함께 보며 이야기해요. 이해한 정도를 아래 버튼으로 알려 주세요.'}</p>`}</div></div>`;
+      el.innerHTML=`<div class="cols"><div style="display:grid;gap:10px"><div class="slide"></div>${HELP[l]?`<div class="row"><button class="sm" data-a="help" data-v="${HELP[l]}">막혔을 때 보는 해결표</button></div>`:''}</div><div class="card act"><div class="row"><h2>${E(title(page))}</h2><span class="tag">${E(badge(page))}</span><span class="sp"></span><span class="m sv" role="status"></span></div>${F.length?F.map((f,i)=>field(f,i)).join(''):`<p>${badge(page)==='문제 해결'?'지금 겪는 문제를 표에서 찾아보세요. 그래도 안 되면 손을 들어 주세요.':'이 쪽은 함께 보며 이야기해요. 이해한 정도를 아래 버튼으로 알려 주세요.'}</p>`}${fields(page).length?`<div><button class="sm" data-a="dl" data-v="p${page}">이 활동지 PDF로 받기</button></div>`:''}</div></div>`;
       o.slide(o.$('.slide'),page);o.fill(el);F.forEach((f,i)=>wire(f,i));
     }else if(view==='book'){
-      el.innerHTML=`<div class="wb">${LESSONS.map((l,i)=>{const P=[];for(let p=l[0];p<=l[1];p++)if(fields(p).length)P.push(p);return`<section class="card" style="gap:2px"><h2>${E(l[2])}</h2>${P.map(p=>{const v=pct(p,ans[p]||{});return`<button class="it" data-a="open" data-v="${p}"${l[0]>(LESSONS[lessonOf(max())][1])?' disabled':''}><u role="img" aria-label="${v}퍼센트 완료"><s style="width:${v}%"></s></u><span>${p}쪽 ${E(title(p))}</span></button>`}).join('')}</section>`}).join('')}</div>`;
+      el.innerHTML=`<div class="wb"><div class="card"><div class="row"><h2>내 활동지</h2><span class="sp"></span><button class="pri" data-a="dl" data-v="all">전체 PDF로 받기</button></div><p class="m">쓴 내용이 있는 활동만 담겨요. 전체로 받으면 작품관에 올린 내 작품도 함께 담겨요.</p></div>${LESSONS.map((l,i)=>{const P=[];for(let p=l[0];p<=l[1];p++)if(fields(p).length)P.push(p);return`<section class="card" style="gap:2px"><div class="row" style="margin-bottom:6px"><h2>${E(l[2])}</h2><span class="sp"></span><button class="sm" data-a="dl" data-v="${i}"${Sheet.filled(ans,i).length?'':' disabled'}>PDF로 받기</button></div>${P.map(p=>{const v=pct(p,ans[p]||{});return`<button class="it" data-a="open" data-v="${p}"${l[0]>(LESSONS[lessonOf(max())][1])?' disabled':''}><u role="img" aria-label="${v}퍼센트 완료"><s style="width:${v}%"></s></u><span>${p}쪽 ${E(title(p))}</span></button>`}).join('')}</section>`}).join('')}</div>`;
     }else gallery();
     bars();
   }
@@ -184,6 +184,14 @@ function Student(root,raw,opt={}){
     d.querySelector('[data-x]').onclick=()=>d.close();
     const f=d.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.pri');b.disabled=true;try{await o.api('feedback',{work:id,...Object.fromEntries(new FormData(f))});d.close();o.say('피드백을 보냈어요.');gallery()}catch(x){d.querySelector('.er2').textContent=x.message;b.disabled=false}};
   }
+  async function dl(v,b){
+    const one=v[0]==='p',l=v==='all'||one?null:+v,pages=one?[+v.slice(1)]:Sheet.filled(ans,l);
+    if(one&&!Sheet.filled(ans).includes(pages[0]))return o.say('먼저 활동지를 써 주세요.');
+    const t=b.textContent;b.disabled=true;b.textContent='만드는 중…';
+    try{const works=v==='all'?(await o.api('gallery',{},3)).works.filter(w=>w.mine):[];if(!pages.length&&!works.length)return o.say('아직 쓴 활동지가 없어요.');
+      Sheet.save(await Sheet.pdf({nick:me.nick,cname:me.cname,ans,pages,works,pic:o.pic}),Sheet.clean(`AI아트_${me.nick}_${one?pages[0]+'쪽':Sheet.part(l)}`)+'.pdf');o.say('활동지를 내려받았어요.')}
+    finally{b.disabled=false;b.textContent=t}
+  }
   let tmr=0;
   o.on({other:()=>{cls0=null;join('',{cls:''})},view:v=>{view=v;draw()},open:v=>{page=+v;view='class';draw();ping()},go:v=>go(page+ +v),back:()=>go(S.page),
     out:async()=>{if(Object.keys(dirty).length&&!await o.ask('아직 저장되지 않은 내용이 있어요. 그래도 나갈까요?','나가기'))return;LS.set(key+'_d',null);dirty={};o.logout()},
@@ -191,7 +199,7 @@ function Student(root,raw,opt={}){
     hand:()=>{if(hand){hand='';bars();return ping()}const d=o.dlg('<h2>무엇을 도와줄까요?</h2><form style="display:grid;gap:10px"><label>한 줄로 적으면 선생님이 더 빨리 도와줄 수 있어요<input name="t" maxlength="80" placeholder="예) 생성 버튼이 안 눌려요"></label><div class="row"><button class="pri">손들기</button><button type="button" data-x>취소</button></div></form>');d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();hand=e.target.t.value.trim()||'도와주세요';handAt=o.now();d.close();bars();ping()}},
     pick:(v,b)=>{const a=A();a[b.dataset.k]=a[b.dataset.k]===v?'':v;b.parentNode.querySelectorAll('button').forEach(z=>{const y=z.dataset.v===a[b.dataset.k];z.classList.toggle('on',y);z.setAttribute('aria-pressed',y)});if(b.dataset.k==='cam')cam?.set(v);touch(page)},
     wipe:v=>{const c=o.$(`[data-sk="${v}"]`);c.getContext('2d').clearRect(0,0,c.width,c.height);A()[v]='';touch(page)},
-    mk:(v,b)=>o.copy(b.parentNode.querySelector('p').textContent),cp:v=>o.copy(v),
+    dl,mk:(v,b)=>o.copy(b.parentNode.querySelector('p').textContent),cp:v=>o.copy(v),
     help:v=>{const d=o.dlg('<div class="slide"></div><div><button data-x>닫기</button></div>');d.style.width='min(1100px,calc(100vw - 24px))';o.slide(d.querySelector('.slide'),+v);d.querySelector('[data-x]').onclick=()=>d.close()},
     work:v=>work(v||''),see,rm:async v=>{if(await o.ask('이 작품을 지울까요? 되돌릴 수 없어요.','지우기')){await o.api('delWork',{id:v});gallery()}},
     tm:(v,b)=>{if(tmr){tmr=0;b.textContent='시작';o.$('[data-tm]').textContent='1:00'}else{tmr=Date.now()+60000;b.textContent='멈추기'}}});
@@ -275,13 +283,22 @@ function Teacher(root,raw,opt={}){
   }
   const lp=(n,i)=>{let t=0,c=0;for(let p=LESSONS[i][0];p<=LESSONS[i][1];p++)if(fields(p).length){c++;t+=matrix[n]?.[p]||0}return Math.round(t/c)};
   const short=['준비','1차시','2차시','3차시','4차시','5차시','6차시'];
-  function progress(){const N=L?.students||[];return`<div class="row" style="margin-bottom:10px"><b>워크북 완성도 (%)</b><span class="sp"></span><button class="sm" data-a="copyp">표 복사</button></div><div class="scx"><table class="mx"><tr><th>학생</th>${short.map(s=>`<th>${s}</th>`).join('')}</tr>${N.map(s=>`<tr><td>${E(s.nick)}</td>${short.map((_,i)=>{const v=lp(s.num,i);return`<td style="background:color-mix(in srgb,#1F8A84 ${v*.55}%,transparent)">${v}</td>`}).join('')}</tr>`).join('')}</table></div><p class="m" style="margin-top:8px">학생 이름은 ‘실시간’에서 누르면 쓴 내용을 모두 볼 수 있어요.</p>`}
+  function progress(){const N=L?.students||[];return`<div class="row" style="margin-bottom:10px"><b>워크북 완성도 (%)</b><span class="sp"></span><button class="sm" data-a="copyp">표 복사</button></div><div class="scx"><table class="mx"><tr><th>학생</th>${short.map(s=>`<th>${s}</th>`).join('')}</tr>${N.map(s=>`<tr><td>${E(s.nick)}</td>${short.map((_,i)=>{const v=lp(s.num,i);return`<td style="background:color-mix(in srgb,#1F8A84 ${v*.55}%,transparent)">${v}</td>`}).join('')}</tr>`).join('')}</table></div><p class="m" style="margin-top:8px">학생 이름은 ‘실시간’에서 누르면 쓴 내용을 모두 볼 수 있어요.</p><h3 style="margin:18px 0 8px">활동지 내려받기</h3><div class="row"><select id="dlpart" aria-label="받을 차시" style="width:auto;flex:1;min-width:150px"><option value="">전체 차시 + 작품</option>${short.map((x,i)=>`<option value="${i}">${i?x:'오리엔테이션'}</option>`).join('')}</select><button class="pri" data-a="dlall">반 전체 받기</button></div><p class="m" style="margin-top:6px">학생마다 PDF 하나씩 만들어 압축 파일(zip) 하나로 받아요.</p>`}
   async function openTab(t){tab=t;last='';paint();pane(true);if(t==='work'){W=await o.api('tworks',{cls},3);if(tab===t)pane(true)}if(t==='prog'){matrix=await o.api('tmatrix',{cls},3);if(tab===t)pane(true)}if(t==='ans'||t==='live')poll().catch(()=>{})}
   async function stu(n){
     const s=L.students.find(x=>x.num===n),v=await o.api('tstudent',{cls,num:n},3);const P=Object.keys(v).map(Number).sort((a,b)=>a-b).filter(p=>META[p-1]&&plain(p,v[p]));
-    o.dlg(`<h2>${E(s.nick)}</h2>${P.map(p=>`<section><h3>${p}쪽 ${E(title(p))}</h3><p style="white-space:pre-wrap">${E(plain(p,v[p]))}</p></section>`).join('')||'<p>아직 쓴 내용이 없어요.</p>'}<div class="row"><button class="warn" data-a="drop" data-v="${E(n)}">학생 기록 삭제</button><button data-a="x">닫기</button></div>`);
+    o.dlg(`<h2>${E(s.nick)}</h2>${P.map(p=>`<section><h3>${p}쪽 ${E(title(p))}</h3><p style="white-space:pre-wrap">${E(plain(p,v[p]))}</p></section>`).join('')||'<p>아직 쓴 내용이 없어요.</p>'}<div class="row"><button class="pri" data-a="dls" data-v="${E(n)}">활동지 PDF로 받기</button><button class="warn" data-a="drop" data-v="${E(n)}">학생 기록 삭제</button><button data-a="x">닫기</button></div>`);
   }
-  const A={student:()=>opt.student(),out:()=>o.logout(),choose,classes:o.guard(async()=>{C=(await o.api('tclasses')).classes;pick()}),
+  async function sheetOf(num,l,W){
+    const ans=await o.api('tstudent',{cls,num},3),pages=Sheet.filled(ans,l),works=l==null?W.filter(w=>w.num===num):[];
+    return pages.length||works.length?Sheet.pdf({nick:who(num),cname:cname(),ans,pages,works,pic:id=>o.api('img',{id},3)}):null;
+  }
+  const A={student:()=>opt.student(),
+    dls:async(v,b)=>{const t=b.textContent;b.disabled=true;b.textContent='만드는 중…';try{const f=await sheetOf(v,null,(await o.api('tworks',{cls},3)).works);if(!f)return o.say('아직 쓴 활동지가 없어요.');Sheet.save(f,Sheet.clean(`AI아트_${who(v)}_전체`)+'.pdf')}finally{b.disabled=false;b.textContent=t}},
+    dlall:async(v,b)=>{const x=o.$('#dlpart').value,l=x===''?null:+x,c=cname(),N=[...L.students],t=b.textContent,out=[];b.disabled=true;
+      try{const W=l==null?(await o.api('tworks',{cls},3)).works:[];for(let i=0;i<N.length;i++){b.textContent=`만드는 중 ${i+1}/${N.length}`;const f=await sheetOf(N[i].num,l,W);if(f)out.push([Sheet.clean(N[i].nick)+'.pdf',f])}
+        if(!out.length)return o.say('아직 쓴 활동지가 없어요.');Sheet.save(await Sheet.zip(out),Sheet.clean(`AI아트_${c}_${Sheet.part(l)}`)+'.zip');o.say(`${out.length}명의 활동지를 내려받았어요.`)}
+      finally{b.disabled=false;b.textContent=t}},out:()=>o.logout(),choose,classes:o.guard(async()=>{C=(await o.api('tclasses')).classes;pick()}),
     delc:async v=>{if(await o.ask('이 반의 학생, 기록, 작품이 모두 삭제돼요. 되돌릴 수 없어요.','모두 삭제')){C=await o.api('tdrop',{cls:v});pick()}},
     go:v=>go(page+ +v),big:()=>{big=!big;paint()},follow:()=>set({follow:!S.follow}),lock:()=>set({lock:!S.lock}),reveal:()=>set({reveal:{...S.reveal,[page]:!S.reveal[page]}}),
     timer:v=>+v?set({timerMin:+v}):set({timer:null}),nnote:()=>{o.$('.nt input').value='';set({notice:'',spot:null})},tab:openTab,names:()=>{names=!names;pane(true)},
