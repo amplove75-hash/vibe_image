@@ -55,7 +55,7 @@ const Sheet = (() => {
       const v = ans[p] || {}, F = ACT[p]; await d.head(p, title(p), /^(im|sk)$/.test(F.find(f => KEEP.includes(f.t))?.t) ? 640 : 200);
       for (let i = 0; i < F.length; i++) {
         const f = F[i], a = v[f.id];
-        if (f.t === 'tx' || f.t === 'qr') { await d.q(f.t === 'qr' ? '작품집 링크' : f.l); await d.text(a && String(a).trim() ? a : '—', { bar: LESSONS[lessonOf(p)][3], gap: 26 }); }
+        if (f.t === 'tx' || f.t === 'pr' || f.t === 'qr') { await d.q(f.t === 'qr' ? '작품집 링크' : f.l); await d.text(a && String(a).trim() ? a : '—', { bar: LESSONS[lessonOf(p)][3], gap: 26 }); }
         else if (f.t === 'ch') { await d.q(f.l); await d.chips(f.o, a); }
         else if (f.t === 'ck') { await d.q(f.l); await d.checks(f.o, a || []); }
         else if (f.t === 'tb') { await d.q(f.l === '정확도는 자동으로 계산돼요' ? '데이터 실험 기록' : f.l); await d.table([['', ...f.cols, ...(f.acc ? ['정확도'] : [])], ...f.rows.map((r, y) => [r, ...f.cols.map((_, x) => String(a?.[y + '_' + x] ?? '')), ...(f.acc ? [a?.[y + '_0'] && !isNaN(a[y + '_0']) ? Math.round(a[y + '_0'] * 10) + '%' : ''] : [])])]); }

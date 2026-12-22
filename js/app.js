@@ -15,7 +15,7 @@ function Base(root,raw,tag){
   o.say=m=>{o.$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;root.append(d);setTimeout(()=>d.remove(),2800)};
   o.guard=f=>async(...a)=>{try{return await f(...a)}catch(e){o.say(e.message)}};
   o.copy=async t=>{try{await navigator.clipboard.writeText(t);o.say('복사했어요.')}catch(e){const x=document.createElement('textarea');x.value=t;root.append(x);x.select();let k=false;try{k=document.execCommand('copy')}catch(_){}x.remove();o.say(k?'복사했어요.':'복사하지 못했어요. 글을 직접 선택해 주세요.')}};
-  o.src=n=>o.imgs['s'+n]||(o.imgs['s'+n]=Promise.resolve('slides/'+String(n).padStart(3,'0')+'.webp?v=2'));
+  o.src=n=>o.imgs['s'+n]||(o.imgs['s'+n]=Promise.resolve('slides/'+String(n).padStart(3,'0')+'.webp?v=3'));
   o.pic=id=>o.imgs[id]||(o.imgs[id]=o.api('img',{id},4).catch(e=>{delete o.imgs[id];throw e}));
   o.fill=(el=root)=>el.querySelectorAll('img[data-i]').forEach(i=>{const id=i.dataset.i;delete i.dataset.i;o.pic(id).then(s=>{i.src=s}).catch(()=>{i.alt='이미지를 불러오지 못했어요'})});
   o.slide=(box,n)=>{box.dataset.n=n;const set=(img,er)=>{if(box.dataset.n!=n)return;let i=box.querySelector('img'),e=box.querySelector('.er');if(img){if(!i){i=new Image;box.prepend(i)}i.alt=n+'쪽 '+title(n);i.src=img}e?.remove();if(er)box.insertAdjacentHTML('beforeend','<div class="er">'+E(er)+'</div>')};const slow=setTimeout(()=>set(null,n+'쪽을 불러오는 중…'),500);o.src(n).then(s=>{clearTimeout(slow);set(s)}).catch(e=>{clearTimeout(slow);set(null,e.message)});clearTimeout(o.pre);o.pre=setTimeout(()=>{for(const k of[n+1,n+2])if(k<=LAST)o.src(k).then(s=>{new Image().src=s}).catch(()=>{})},600+Math.random()*1500)};
@@ -61,7 +61,26 @@ function Student(root,raw,opt={}){
     draw();
   }
   const max=()=>S?S.follow?S.page:LESSONS[Math.max(lessonOf(S.page),0)][1]:1;
+  let qk='',qpk=null;
+  async function qpick(k){
+    const z=S?.quiz;if(!z||z.ph!=='ask'||qpk!=null||o.now()<z.start||o.now()>z.start+z.len)return;qpk=k;qk='';quizUI();
+    try{await o.api('qans',{q:z.i,run:z.run,a:k},4)}catch(e){o.say(e.message);if(S?.quiz?.i===z.i&&S.quiz.ph==='ask'){qpk=null;qk='';quizUI()}}
+  }
+  function quizUI(){
+    const z=S?.quiz;let el=o.$('.qz1');if(!z){el?.remove();qk='';qpk=null;return}
+    const id=z.run+'-'+z.i;if(quizUI.id!==id){quizUI.id=id;qpk=null;if(z.ph==='ask')o.api('qmine',{q:z.i,run:z.run}).then(a=>{if(quizUI.id===id&&qpk==null&&a!=null){qpk=a;qk='';quizUI()}}).catch(()=>{})}
+    const now=o.now(),wait=z.ph==='ask'&&now<z.start,over=z.ph==='ask'&&now>z.start+z.len,k=[id,z.ph,wait,over,qpk].join();
+    if(!el){el=document.createElement('div');el.className='qz1';root.append(el);qk=''}
+    if(k!==qk){qk=k;const L=qrank(z.sc),me1=L.find(r=>r.id===me.num),Q=QUIZ[z.i],pt=z.last?.[me.num]||0,head=`<div class="qh"><span class="tag">${z.i+1} / ${QUIZ.length}</span><b>${E(me.nick)}</b><span class="sp"></span><b>${(me1?.score||0).toLocaleString()}점</b></div>`;
+      if(z.ph==='lobby')el.innerHTML='<div class="qmid"><h2>AI 아트 퀴즈 대회</h2><p>모두 15문제예요. 빨리 맞힐수록 점수가 높아요.<br>선생님이 시작할 때까지 기다려 주세요.</p></div>';
+      else if(wait)el.innerHTML=head+`<div class="qmid"><p>${z.i+1}번 문제</p><p class="n" data-cd></p></div>`;
+      else if(z.ph==='ask')el.innerHTML=head+`<div class="qbar"><s></s></div><h2>${Q.q}</h2>${qopts(z,z.i,!over,over&&qpk==null?-1:qpk)}<p class="qw" role="status">${qpk!=null?'답을 보냈어요. 결과를 기다려요.':over?'시간이 끝났어요.':'답을 하나 골라요. 고르면 바꿀 수 없어요.'}</p>`;
+      else if(z.ph==='show')el.innerHTML=head+`<h2>${pt?'맞았어요! +'+pt+'점':qpk==null?'답을 고르지 못했어요':'아쉬워요'}</h2>${qopts(z,z.i,false,qpk)}<p class="qw">${Q.w}</p>`;
+      else{el.innerHTML=`<div class="qmid" style="flex:none;padding-top:10px"><h2>${z.ph==='end'?'퀴즈 대회 끝!':'지금까지 순위'}</h2><p style="font-size:22px">${me1?`나는 ${me1.rank}위, ${me1.score.toLocaleString()}점이에요.`:'아직 점수가 없어요.'}</p></div>${qboard(L,me.num,5)}`;qnames(el,L)}}
+    const cd=el.querySelector('[data-cd]');if(cd)cd.textContent=Math.max(1,Math.ceil((z.start-now)/1000));const b=el.querySelector('.qbar s');if(b)b.style.width=Math.max(0,Math.min(100,(z.start+z.len-now)/z.len*100))+'%';
+  }
   function bars(){
+    quizUI();
     if(!me||!o.$('.top'))return;tint(o.$('.top'),page);
     o.$('.top b').textContent=LESSONS[lessonOf(page)][2];
     root.querySelectorAll('.top [data-a=view]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -83,7 +102,7 @@ function Student(root,raw,opt={}){
       el.innerHTML=`<div class="cols"><div style="display:grid;gap:10px"><div class="slide"></div>${HELP[l]?`<div class="row"><button class="sm" data-a="help" data-v="${HELP[l]}">막혔을 때 보는 해결표</button></div>`:''}</div><div class="card act"><div class="row"><h2>${E(title(page))}</h2><span class="tag">${E(badge(page))}</span><span class="sp"></span><span class="m sv" role="status"></span></div>${F.length?F.map((f,i)=>field(f,i)).join(''):`<p>${badge(page)==='문제 해결'?'지금 겪는 문제를 표에서 찾아보세요. 그래도 안 되면 손을 들어 주세요.':'이 쪽은 함께 보며 이야기해요. 이해한 정도를 아래 버튼으로 알려 주세요.'}</p>`}${fields(page).length?`<div><button class="sm" data-a="dl" data-v="p${page}">이 활동지 PDF로 받기</button></div>`:''}</div></div>`;
       o.slide(o.$('.slide'),page);o.fill(el);F.forEach((f,i)=>wire(f,i));
     }else if(view==='book'){
-      el.innerHTML=`<div class="wb"><div class="card"><div class="row"><h2>내 활동지</h2><span class="sp"></span><button class="pri" data-a="dl" data-v="all">전체 PDF로 받기</button></div><p class="m">쓴 내용이 있는 활동만 담겨요. 전체로 받으면 작품관에 올린 내 작품도 함께 담겨요.</p></div>${LESSONS.map((l,i)=>{const P=[];for(let p=l[0];p<=l[1];p++)if(fields(p).length)P.push(p);return`<section class="card" style="gap:2px"><div class="row" style="margin-bottom:6px"><h2>${E(l[2])}</h2><span class="sp"></span><button class="sm" data-a="dl" data-v="${i}"${Sheet.filled(ans,i).length?'':' disabled'}>PDF로 받기</button></div>${P.map(p=>{const v=pct(p,ans[p]||{});return`<button class="it" data-a="open" data-v="${p}"${l[0]>(LESSONS[lessonOf(max())][1])?' disabled':''}><u role="img" aria-label="${v}퍼센트 완료"><s style="width:${v}%"></s></u><span>${p}쪽 ${E(title(p))}</span></button>`}).join('')}</section>`}).join('')}</div>`;
+      el.innerHTML=`<div class="wb"><div class="card"><div class="row"><h2>내 활동지</h2><span class="tag y">전체 진도율 ${overall(Object.fromEntries(PAGES.map(p=>[p,pct(p,ans[p]||{})])))}%</span><span class="sp"></span><button class="pri" data-a="dl" data-v="all">전체 PDF로 받기</button></div><p class="m">쓴 내용이 있는 활동만 담겨요. 전체로 받으면 작품관에 올린 내 작품도 함께 담겨요.</p></div>${LESSONS.map((l,i)=>{const P=[];for(let p=l[0];p<=l[1];p++)if(fields(p).length)P.push(p);return`<section class="card" style="gap:2px"><div class="row" style="margin-bottom:6px"><h2>${E(l[2])}</h2><span class="sp"></span><button class="sm" data-a="dl" data-v="${i}"${Sheet.filled(ans,i).length?'':' disabled'}>PDF로 받기</button></div>${P.map(p=>{const v=pct(p,ans[p]||{});return`<button class="it" data-a="open" data-v="${p}"${l[0]>(LESSONS[lessonOf(max())][1])?' disabled':''}><u role="img" aria-label="${v}퍼센트 완료"><s style="width:${v}%"></s></u><span>${p}쪽 ${E(title(p))}</span></button>`}).join('')}</section>`}).join('')}</div>`;
     }else gallery();
     bars();
   }
@@ -101,9 +120,10 @@ function Student(root,raw,opt={}){
       case'sk':return`<div class="f"><div class="l">${L}</div><canvas width="260" height="360" data-sk="${f.id}" aria-label="${L} 그림판"></canvas><button class="sm" data-a="wipe" data-v="${f.id}" style="margin-top:6px">지우기</button></div>`;
       case'co':return`<div class="row"><input type="color" id="${id}" data-co="${f.id}" value="${E(v||f.d)}"><label for="${id}">${L}</label></div>`;
       case'bar':return'<div class="bar3" role="img" aria-label="내 색 비율 미리보기"></div>';
+      case'pr':return`<div class="mk pr"><label for="${id}"><b>${L}</b></label><p class="m" style="color:#C9D4F0">위 칸을 채우면 자동으로 이어져요. 여기서 직접 고쳐도 돼요.</p><textarea id="${id}" data-f="${f.id}" data-pr="${i}" rows="5" maxlength="1500" placeholder="위 칸을 채우면 여기에 전체 프롬프트가 만들어져요.">${E(v)}</textarea><div class="row"><button data-a="prcp">전체 프롬프트 복사</button><button data-a="prre" data-v="${i}">위 칸으로 다시 만들기</button></div><p style="font-size:15px">복사한 뒤 Leonardo.ai의 프롬프트 칸에 붙여넣고(Ctrl+V) 생성해요. 이름은 닉네임처럼 지어낸 이름만 써요.</p></div>`;
       case'mk':return`<div class="mk" data-mk="${i}"><b>${L}</b><p></p><button data-a="mk" data-v="${i}">복사하기</button></div>`;
       case'cr':{const t=carry(f);return`<div class="mk"><b>${L}</b><p>${t?E(t):f.p+'쪽을 먼저 채우면 여기에 나타나요.'}</p>${t?`<button data-a="cp" data-v="${E(t)}">복사하기</button>`:`<button data-a="open" data-v="${f.p}">${f.p}쪽 채우러 가기</button>`}</div>`}
-      case'cp':return f.o.map(x=>`<div class="cpi"><b>${E(x[0])}</b><p>${E(x[1])}</p>${x[2]?`<p class="m">${E(x[2])}</p>`:''}<div class="row"><button class="sm" data-a="cp" data-v="${E(x[1])}">${x[2]?'한국어 복사':'복사'}</button>${x[2]?`<button class="sm" data-a="cp" data-v="${E(x[2])}">영어 복사</button>`:''}</div></div>`).join('');
+      case'cp':return f.o.map(x=>`<div class="cpi"><b>${E(x[0])}</b><p>${E(x[1])}</p>${x[2]?`<p class="m">${E(x[2])}</p>`:''}<div class="row">${f.pre&&ans[40]?.dna?`<button class="sm pri" data-a="cp" data-v="${E(onlyDna(ans[40].dna)+', '+x[1])}">내 DNA와 합쳐서 복사</button>`:''}<button class="sm" data-a="cp" data-v="${E(x[1])}">${x[2]?'한국어 복사':'복사'}</button>${x[2]?`<button class="sm" data-a="cp" data-v="${E(x[2])}">영어 복사</button>`:''}</div></div>`).join('');
       case'gw':return`<div><button class="pri" data-a="${f.fb?'view':'work'}" data-v="${f.fb?'gal':''}">${L}</button></div>`;
       case'cam':return`<div class="cam"></div>`;
       case'rgb':return`<div class="f"><div class="l">숫자 세 개로 색을 만들어요</div><div class="rgbx" style="height:90px;border-radius:8px"></div>${['R 빨강','G 초록','B 파랑'].map((x,j)=>`<label class="row" style="margin-top:8px;flex-wrap:nowrap"><span style="width:60px">${x}</span><input type="range" min="0" max="255" value="${[239,107,91][j]}" data-rgb style="flex:1"><b style="width:36px"></b></label>`).join('')}</div>`;
@@ -113,9 +133,11 @@ function Student(root,raw,opt={}){
       case'qz':return`<div class="qz"></div>`;
     }return'';
   }
-  const carry=f=>f.ids.map(k=>ans[f.p]?.[k]).filter(Boolean).join(', ');
+  const carry=f=>{const t=f.ids.map(k=>ans[f.p]?.[k]).filter(Boolean).join(', ');return f.cut?onlyDna(t):t};
   const chart=P=>{const X=[70,170,270],Y=v=>150-v*1.2,q=P.map((v,i)=>v===null||isNaN(v)?null:[X[i],Y(v),v]).filter(Boolean);return`<svg viewBox="0 0 320 190" role="img" aria-label="사진 수에 따른 정확도 그래프" style="width:100%;font-size:12px" fill="currentColor">${[0,50,100].map(v=>`<path d="M40 ${Y(v)}H310" stroke="var(--line)"/><text x="34" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')}<polyline points="${q.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#6C7BE8" stroke-width="3"/>${q.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#6C7BE8"/><text x="${p[0]}" y="${p[1]-11}" text-anchor="middle" font-weight="700">${p[2]}%</text>`).join('')}${['5장','20장','50장'].map((t,i)=>`<text x="${X[i]}" y="172" text-anchor="middle">${t}</text>`).join('')}</svg>`};
   function derive(){
+    const pr=o.$('[data-pr]');if(pr&&!A().dnaM){const t=compose(ACT[page][pr.dataset.pr],A());if(t||A().dna){A().dna=t;pr.value=t}}
+    const pc=o.$('[data-a=prcp]');if(pc)pc.disabled=!A().dna;
     const F=ACT[page]||[];
     root.querySelectorAll('[data-mk]').forEach(el=>{const f=F[el.dataset.mk],t=f.ids.map(k=>A()[k]).filter(Boolean).join(', ');el.querySelector('p').textContent=t||'위 칸을 채우면 한 문장으로 합쳐져요.';el.querySelector('button').disabled=!t});
     root.querySelectorAll('[data-acc]').forEach(td=>{const x=A().ex?.[td.dataset.acc+'_0'];td.textContent=x!==undefined&&x!==''&&!isNaN(x)?Math.round(Number(x)*10)+'%':''});
@@ -153,7 +175,7 @@ function Student(root,raw,opt={}){
   }
   root.addEventListener('input',e=>{const t=e.target,d=t.dataset,v=ans[page]||{};
     if(d.rgb!==undefined)return derive();
-    if(d.f)v[d.f]=t.value;else if(d.t)(v[d.t]=v[d.t]||{})[d.rc]=t.value;else if(d.co)v[d.co]=t.value;else if(d.c){const s=new Set(v[d.c]||[]);t.checked?s.add(+d.j):s.delete(+d.j);v[d.c]=[...s].sort()}else return;
+    if(d.f){v[d.f]=t.value;if(d.pr)v.dnaM=!!t.value.trim()}else if(d.t)(v[d.t]=v[d.t]||{})[d.rc]=t.value;else if(d.co)v[d.co]=t.value;else if(d.c){const s=new Set(v[d.c]||[]);t.checked?s.add(+d.j):s.delete(+d.j);v[d.c]=[...s].sort()}else return;
     ans[page]=v;derive();touch(page)});
   root.addEventListener('change',o.guard(async e=>{const t=e.target,d=t.dataset;if(!d.im||!t.files[0])return;const p=page,box=t.closest('.pic');sv('이미지 올리는 중…');const data=await shrink(t.files[0]);t.value='';const id=await o.api('upload',{data},3);o.imgs[id]=Promise.resolve(data);(ans[p]=ans[p]||{})[d.im]=id;touch(p);if(p===page&&box.isConnected){[...box.childNodes].forEach(n=>n!==t&&n.remove());const i=new Image;i.src=data;i.alt='올린 이미지';box.prepend(i)}}));
   function go(p){p=Math.max(1,Math.min(LAST,p));page=p;mood='';view='class';draw();ping()}
@@ -199,11 +221,11 @@ function Student(root,raw,opt={}){
     hand:()=>{if(hand){hand='';bars();return ping()}const d=o.dlg('<h2>무엇을 도와줄까요?</h2><form style="display:grid;gap:10px"><label>한 줄로 적으면 선생님이 더 빨리 도와줄 수 있어요<input name="t" maxlength="80" placeholder="예) 생성 버튼이 안 눌려요"></label><div class="row"><button class="pri">손들기</button><button type="button" data-x>취소</button></div></form>');d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();hand=e.target.t.value.trim()||'도와주세요';handAt=o.now();d.close();bars();ping()}},
     pick:(v,b)=>{const a=A();a[b.dataset.k]=a[b.dataset.k]===v?'':v;b.parentNode.querySelectorAll('button').forEach(z=>{const y=z.dataset.v===a[b.dataset.k];z.classList.toggle('on',y);z.setAttribute('aria-pressed',y)});if(b.dataset.k==='cam')cam?.set(v);touch(page)},
     wipe:v=>{const c=o.$(`[data-sk="${v}"]`);c.getContext('2d').clearRect(0,0,c.width,c.height);A()[v]='';touch(page)},
-    dl,mk:(v,b)=>o.copy(b.parentNode.querySelector('p').textContent),cp:v=>o.copy(v),
+    dl,prcp:()=>o.copy(A().dna||''),prre:()=>{A().dnaM=false;derive();touch(page)},qpick:v=>qpick(+v),mk:(v,b)=>o.copy(b.parentNode.querySelector('p').textContent),cp:v=>o.copy(v),
     help:v=>{const d=o.dlg('<div class="slide"></div><div><button data-x>닫기</button></div>');d.style.width='min(1100px,calc(100vw - 24px))';o.slide(d.querySelector('.slide'),+v);d.querySelector('[data-x]').onclick=()=>d.close()},
     work:v=>work(v||''),see,rm:async v=>{if(await o.ask('이 작품을 지울까요? 되돌릴 수 없어요.','지우기')){await o.api('delWork',{id:v});gallery()}},
     tm:(v,b)=>{if(tmr){tmr=0;b.textContent='시작';o.$('[data-tm]').textContent='1:00'}else{tmr=Date.now()+60000;b.textContent='멈추기'}}});
-  setInterval(()=>{const e=o.$('.top .tim');if(!e)return;const T=S?.timer;e.hidden=!T;if(T){const r=T.end-o.now();e.textContent=r>0?'남은 시간 '+mmss(r):'시간이 끝났어요'}const m=o.$('[data-tm]');if(m&&tmr){m.textContent=mmss(tmr-Date.now());if(Date.now()>tmr){tmr=0;m.textContent='1분 끝!';m.nextElementSibling.textContent='다시 시작'}}},250);
+  setInterval(()=>{if(me&&S?.quiz)quizUI();const e=o.$('.top .tim');if(!e)return;const T=S?.timer;e.hidden=!T;if(T){const r=T.end-o.now();e.textContent=r>0?'남은 시간 '+mmss(r):'시간이 끝났어요'}const m=o.$('[data-tm]');if(m&&tmr){m.textContent=mmss(tmr-Date.now());if(Date.now()>tmr){tmr=0;m.textContent='1분 끝!';m.nextElementSibling.textContent='다시 시작'}}},250);
   o.loop(tick,500);
   const saved=LS.get(key),h=(location.hash.match(/^#(\d{6})$/)||[])[1];
   if(saved&&(!h||h===saved.cls)){root.innerHTML='<p style="padding:24px">이어서 들어가는 중…</p>';raw('join',{cls:saved.cls,nick:saved.nick}).then(enter).catch(e=>e.message==='TAKEN'?taken(saved):join(e.message,saved))}else join();
@@ -229,7 +251,7 @@ function Teacher(root,raw,opt={}){
   async function choose(c){cls=c;L=null;W=null;matrix=null;tab='live';const r=await o.api('tpoll',{cls,page:1},3);S=r.st;page=S.page;shell();poll()}
   const cname=()=>C.find(c=>c[0]===cls)?.[1]||'';
   function shell(){
-    cam?.stop();cam=null;root.innerHTML=`<div class="top"><b>${E(cname())}</b><button data-a="link">반 코드 ${E(cls)}</button><span class="sp"></span><span class="tim" hidden></span><button data-a="classes">반 바꾸기</button></div><div class="scr"><div class="cols"><div style="display:grid;gap:12px"><div class="slide"></div><div class="card" style="gap:10px"><div class="row"><button class="pri" data-a="go" data-v="-1">이전</button><button class="pri" data-a="go" data-v="1">다음</button><select aria-label="쪽 고르기" style="flex:1;min-width:190px">${LESSONS.map(l=>`<optgroup label="${E(l[2])}">${Array.from({length:l[1]-l[0]+1},(_,i)=>l[0]+i).map(p=>`<option value="${p}">${p} · ${E(title(p))}${fields(p).length?' (활동)':''}</option>`).join('')}</optgroup>`).join('')}</select><button data-a="big">크게 보기</button></div><div class="row"><button data-a="follow"></button><button data-a="lock"></button><button data-a="reveal" hidden></button></div><div class="row"><span class="m">타이머</span>${[1,3,5,10].map(m=>`<button class="sm" data-a="timer" data-v="${m}">${m}분</button>`).join('')}<button class="sm" data-a="timer" data-v="0">끄기</button></div><form class="row nt"><input aria-label="학생 화면에 띄울 안내" maxlength="120" placeholder="학생 화면에 띄울 안내" style="flex:1;width:auto"><button>띄우기</button><button type="button" data-a="nnote">내리기</button></form></div><div class="card tcam" hidden></div></div><div class="card"><div class="tabs">${[['live','실시간'],['ans','이 쪽 응답'],['work','작품'],['prog','진도']].map(t=>`<button data-a="tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="pane"></div></div></div></div>`;
+    cam?.stop();cam=null;root.innerHTML=`<div class="top"><b>${E(cname())}</b><button data-a="link">반 코드 ${E(cls)}</button><span class="sp"></span><span class="tim" hidden></span><button data-a="classes">반 바꾸기</button></div><div class="scr"><div class="cols"><div style="display:grid;gap:12px"><div class="slide"></div><div class="card" style="gap:10px"><div class="row"><button class="pri" data-a="go" data-v="-1">이전</button><button class="pri" data-a="go" data-v="1">다음</button><select aria-label="쪽 고르기" style="flex:1;min-width:190px">${LESSONS.map(l=>`<optgroup label="${E(l[2])}">${Array.from({length:l[1]-l[0]+1},(_,i)=>l[0]+i).map(p=>`<option value="${p}">${p} · ${E(title(p))}${fields(p).length?' (활동)':''}</option>`).join('')}</optgroup>`).join('')}</select><button data-a="big">크게 보기</button></div><div class="row"><button data-a="follow"></button><button data-a="lock"></button><button data-a="reveal" hidden></button></div><div class="row"><span class="m">타이머</span>${[1,3,5,10].map(m=>`<button class="sm" data-a="timer" data-v="${m}">${m}분</button>`).join('')}<button class="sm" data-a="timer" data-v="0">끄기</button></div><form class="row nt"><input aria-label="학생 화면에 띄울 안내" maxlength="120" placeholder="학생 화면에 띄울 안내" style="flex:1;width:auto"><button>띄우기</button><button type="button" data-a="nnote">내리기</button></form></div><div class="card tcam" hidden></div></div><div class="card"><div class="tabs">${[['live','실시간'],['ans','이 쪽 응답'],['work','작품'],['prog','진도'],['quiz','퀴즈']].map(t=>`<button data-a="tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="pane"></div></div></div></div>`;
     o.$('select').onchange=e=>go(+e.target.value);o.$('.nt').onsubmit=e=>{e.preventDefault();set({notice:e.target[0].value.trim()})};o.$('.nt input').value=S.notice||'';
     paint();pane();
   }
@@ -248,7 +270,7 @@ function Teacher(root,raw,opt={}){
   async function poll(){
     if(!cls)return;const c=cls,q=page,r=await o.api('tpoll',{cls,page});if(c!==cls)return;o.off=r.now-Date.now();
     if(!pend&&!pt&&r.st.v>=S.v){S=r.st;page=S.page}
-    if(q===page){L=r;if(tab==='live'||tab==='ans')pane()}paint();
+    if(q===page){L=r;matrix=L.prog;if(tab==='live'||tab==='ans'||tab==='prog'&&document.activeElement?.id!=='dlpart'&&!o.$('.pane button:disabled'))pane()}paint();if(S.quiz)quizT();
   }
   const on=s=>s.on;
   const who=n=>{const s=L?.students.find(s=>s.num===n);return s?s.nick:n};
@@ -257,9 +279,10 @@ function Teacher(root,raw,opt={}){
     const el=o.$('.pane');if(!el)return;let h='';const N=L?.students||[];
     if(tab==='live'){
       const K=(L?.claims||[]),H=N.filter(s=>s.hand&&on(s)),P=Object.fromEntries((L?.ans||[]).map(a=>[a.num,a.pct])),has=fields(page).length,O=N.filter(on);
-      h=K.length?`<div class="card" style="background:var(--soft);margin-bottom:12px;gap:4px"><div class="row"><h3>다시 들어오려는 학생</h3><span class="sp"></span>${K.length>1?'<button class="sm pri" data-a="claimall">모두 허락</button>':''}</div>${K.map(c=>`<div class="an"><p><b>${E(c.nick)}</b></p><button class="sm pri" data-a="claim" data-v="${E(c.num)}">허락</button><button class="sm" data-a="deny" data-v="${E(c.num)}">거절</button></div>`).join('')}</div>`:'';h+=!L?'<p class="m">불러오는 중…</p>':!N.length?`<h3>아직 들어온 학생이 없어요</h3><p style="margin:6px 0 12px">학생들에게 접속 주소와 반 코드 <b>${E(cls)}</b>를 알려 주세요.</p><button class="pri" data-a="link">접속 안내 띄우기</button>`:`<div class="row" style="margin-bottom:10px"><b>접속 ${O.length} / ${N.length}명</b><span class="m">이해했어요 ${O.filter(s=>s.mood==='ok').length} · 헷갈려요 ${O.filter(s=>s.mood==='hm').length}${has?' · 활동 완료 '+N.filter(s=>P[s.num]===100).length:''}</span></div>${H.map(s=>`<div class="an"><p><b>${E(s.nick)}</b> ${E(s.hand)}</p><button class="sm pri" data-a="down" data-v="${E(s.num)}">확인</button></div>`).join('')}<div class="stu">${N.map(s=>`<button class="st1${on(s)?'':' off'}${s.hand&&on(s)?' hd':''}" data-a="stu" data-v="${E(s.num)}"><b>${E(s.nick)}</b>${on(s)?s.page+'쪽'+(s.mood==='ok'?' · 이해':s.mood==='hm'?' · 헷갈림':''):'나감'}${has?`<br>활동 ${P[s.num]||0}%`:''}</button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="sm" data-a="gate">${L.open?'새 닉네임 입장 닫기':'새 닉네임 입장 열기'}</button><span class="m">${L.open?'지금은 누구나 반 코드로 들어올 수 있어요.':'있던 학생만 들어올 수 있어요.'}</span></div>`;
+      h=K.length?`<div class="card" style="background:var(--soft);margin-bottom:12px;gap:4px"><div class="row"><h3>다시 들어오려는 학생</h3><span class="sp"></span>${K.length>1?'<button class="sm pri" data-a="claimall">모두 허락</button>':''}</div>${K.map(c=>`<div class="an"><p><b>${E(c.nick)}</b></p><button class="sm pri" data-a="claim" data-v="${E(c.num)}">허락</button><button class="sm" data-a="deny" data-v="${E(c.num)}">거절</button></div>`).join('')}</div>`:'';h+=!L?'<p class="m">불러오는 중…</p>':!N.length?`<h3>아직 들어온 학생이 없어요</h3><p style="margin:6px 0 12px">학생들에게 접속 주소와 반 코드 <b>${E(cls)}</b>를 알려 주세요.</p><button class="pri" data-a="link">접속 안내 띄우기</button>`:`<div class="row" style="margin-bottom:10px"><b>접속 ${O.length} / ${N.length}명</b><span class="m">이해했어요 ${O.filter(s=>s.mood==='ok').length} · 헷갈려요 ${O.filter(s=>s.mood==='hm').length}${has?' · 활동 완료 '+N.filter(s=>P[s.num]===100).length:''}</span></div>${H.map(s=>`<div class="an"><p><b>${E(s.nick)}</b> ${E(s.hand)}</p><button class="sm pri" data-a="down" data-v="${E(s.num)}">확인</button></div>`).join('')}<div class="stu">${N.map(s=>`<button class="st1${on(s)?'':' off'}${s.hand&&on(s)?' hd':''}" data-a="stu" data-v="${E(s.num)}"><b>${E(s.nick)}</b>${on(s)?s.page+'쪽'+(s.mood==='ok'?' · 이해':s.mood==='hm'?' · 헷갈림':''):'나감'}${has?`<br>이 활동 ${P[s.num]||0}%`:''}<br>전체 진도 ${overall(L.prog[s.num])}%<span class="prg"><s style="width:${overall(L.prog[s.num])}%"></s></span></button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="sm" data-a="gate">${L.open?'새 닉네임 입장 닫기':'새 닉네임 입장 열기'}</button><span class="m">${L.open?'지금은 누구나 반 코드로 들어올 수 있어요.':'있던 학생만 들어올 수 있어요.'}</span></div>`;
     }else if(tab==='ans')h=answers();
     else if(tab==='work')h=!W?'<p class="m">불러오는 중…</p>':works();
+    else if(tab==='quiz')h=quizPane();
     else h=!matrix?'<p class="m">불러오는 중…</p>':progress();
     if(!force&&h===last&&el.innerHTML)return;last=h;const y=el.querySelector('.scx')?.scrollLeft;el.innerHTML=h;if(y)el.querySelector('.scx').scrollLeft=y;o.fill(el);
   }
@@ -271,7 +294,7 @@ function Teacher(root,raw,opt={}){
       const V=R.map(a=>[a,a.v[f.id]]).filter(x=>x[1]!=null&&x[1]!==''),bar=(l,n,k)=>`<div class="br${k?' k':''}"><span>${E(l)}</span><u><s style="width:${R.length?n/R.length*100:0}%"></s></u><em>${n}</em></div>`;let b='';
       if(f.t==='ch')b=f.o.map(x=>bar(x+(f.ans===x?' (정답)':''),V.filter(v=>v[1]===x).length,f.ans===x)).join('');
       else if(f.t==='ck')b=f.o.map((x,i)=>bar(x,V.filter(v=>v[1].includes(i)).length)).join('');
-      else if(f.t==='tx'||f.t==='qz'||f.t==='qr')b=V.map(v=>`<div class="an"><p>${nm(v[0])}${E(v[1])}</p>${f.t==='tx'?`<button class="sm${S.spot===v[1].slice(0,300)?' on':''}" data-a="spot" data-v="${E(v[1].slice(0,300))}">함께 보기</button>`:''}</div>`).join('');
+      else if(f.t==='tx'||f.t==='pr'||f.t==='qz'||f.t==='qr')b=V.map(v=>`<div class="an"><p>${nm(v[0])}${E(v[1])}</p>${f.t==='tx'||f.t==='pr'?`<button class="sm${S.spot===v[1].slice(0,300)?' on':''}" data-a="spot" data-v="${E(v[1].slice(0,300))}">함께 보기</button>`:''}</div>`).join('');
       else if(f.t==='im'||f.t==='sk')b=V.length?`<div class="ths">${V.map(v=>`<figure><button style="padding:0;width:100%;height:auto" data-a="zoom" data-v="${E(v[1])}" aria-label="크게 보기"><img data-i="t:${E(v[1])}" alt=""></button>${nm(v[0])}</figure>`).join('')}</div>`:'';
       else if(f.t==='co')b=`<div class="row">${V.map(v=>`<span title="${E(who(v[0].num))}" style="width:40px;height:40px;border-radius:6px;border:1px solid var(--line);background:${/^#[0-9a-f]{6}$/i.test(v[1])?v[1]:'none'}"></span>`).join('')}</div>`;
       else if(f.t==='tb')b=V.length?`<div class="scx"><table><tr><th>학생</th>${f.rows.flatMap(r=>f.cols.map(c=>`<th>${E(r)}<br>${E(c)}</th>`)).join('')}</tr>${V.map(v=>`<tr><td>${names?E(who(v[0].num)):'·'}</td>${f.rows.flatMap((r,y)=>f.cols.map((c,x)=>`<td>${E(v[1][y+'_'+x])}</td>`)).join('')}</tr>`).join('')}</table></div>`:'';
@@ -283,7 +306,34 @@ function Teacher(root,raw,opt={}){
   }
   const lp=(n,i)=>{let t=0,c=0;for(let p=LESSONS[i][0];p<=LESSONS[i][1];p++)if(fields(p).length){c++;t+=matrix[n]?.[p]||0}return Math.round(t/c)};
   const short=['준비','1차시','2차시','3차시','4차시','5차시','6차시'];
-  function progress(){const N=L?.students||[],sel=o.$('#dlpart')?.value||'';return`<h3 style="margin-bottom:8px">활동지 내려받기</h3><label class="row" style="margin-bottom:8px"><span>받을 차시</span><select id="dlpart" style="width:auto;flex:1;min-width:150px"><option value="">전체 차시 + 작품</option>${short.map((x,i)=>`<option value="${i}"${sel===String(i)?' selected':''}>${i?x:'오리엔테이션'}</option>`).join('')}</select></label><div class="row"><button class="pri" data-a="dlall">반 전체 PDF 한 파일</button><button data-a="dlzip">학생별 PDF 압축 파일</button></div><p class="m" style="margin:6px 0 20px">한 명만 받으려면 아래 표에서 그 학생의 PDF 버튼을 누르세요.</p><div class="row" style="margin-bottom:10px"><b>워크북 완성도 (%)</b><span class="sp"></span><button class="sm" data-a="copyp">표 복사</button></div><div class="scx"><table class="mx"><tr><th>학생</th><th>활동지</th>${short.map(s=>`<th>${s}</th>`).join('')}</tr>${N.map(s=>`<tr><td>${E(s.nick)}</td><td><button class="sm" data-a="dlone" data-v="${E(s.num)}" aria-label="${E(s.nick)} 활동지 PDF 받기">PDF</button></td>${short.map((_,i)=>{const v=lp(s.num,i);return`<td style="background:color-mix(in srgb,#1F8A84 ${v*.55}%,transparent)">${v}</td>`}).join('')}</tr>`).join('')}</table></div><p class="m" style="margin-top:8px">학생 이름은 ‘실시간’에서 누르면 쓴 내용을 모두 볼 수 있어요.</p>`}
+  function progress(){const N=L?.students||[],sel=o.$('#dlpart')?.value||'';return`<h3 style="margin-bottom:8px">활동지 내려받기</h3><label class="row" style="margin-bottom:8px"><span>받을 차시</span><select id="dlpart" style="width:auto;flex:1;min-width:150px"><option value="">전체 차시 + 작품</option>${short.map((x,i)=>`<option value="${i}"${sel===String(i)?' selected':''}>${i?x:'오리엔테이션'}</option>`).join('')}</select></label><div class="row"><button class="pri" data-a="dlall">반 전체 PDF 한 파일</button><button data-a="dlzip">학생별 PDF 압축 파일</button></div><p class="m" style="margin:6px 0 20px">한 명만 받으려면 아래 표에서 그 학생의 PDF 버튼을 누르세요.</p><div class="row" style="margin-bottom:10px"><b>워크북 완성도 (%)</b><span class="sp"></span><button class="sm" data-a="copyp">표 복사</button></div><div class="scx"><table class="mx"><tr><th>학생</th><th>활동지</th><th>전체</th>${short.map(s=>`<th>${s}</th>`).join('')}</tr>${N.map(s=>`<tr><td>${E(s.nick)}</td><td><button class="sm" data-a="dlone" data-v="${E(s.num)}" aria-label="${E(s.nick)} 활동지 PDF 받기">PDF</button></td><td style="min-width:74px"><b>${overall(matrix[s.num])}%</b><span class="prg"><s style="width:${overall(matrix[s.num])}%"></s></span></td>${short.map((_,i)=>{const v=lp(s.num,i);return`<td style="background:color-mix(in srgb,#1F8A84 ${v*.55}%,transparent)">${v}</td>`}).join('')}</tr>`).join('')}</table></div><p class="m" style="margin-top:8px">학생 이름은 ‘실시간’에서 누르면 쓴 내용을 모두 볼 수 있어요.</p>`}
+  const quizPane=()=>`<h3>마지막 수업 퀴즈 대회</h3><p style="margin:6px 0 12px">6차시 전체에서 뽑은 ${QUIZ.length}문제예요. 한 문제에 ${QSEC}초이고, 빨리 맞힐수록 점수가 높아요. 시작하면 학생 화면이 모두 퀴즈로 바뀌어요.</p><button class="pri" data-a="qopen">퀴즈 대회 열기</button><h3 style="margin:20px 0 4px">문제와 정답 미리 보기</h3>${QUIZ.map((q,i)=>`<div class="an"><p><b>${i+1}. ${q.q}</b>\n정답: ${q.o[q.a]}</p><span class="tag">${short[q.l]}</span></div>`).join('')}`;
+  /* 퀴즈 진행 화면 */
+  let qT='',qA={},qBusy=false;
+  const setQ=(x,base)=>set({quiz:x&&{...(base||S.quiz),...x}});
+  async function reveal(){
+    const z=S.quiz;if(qBusy||z?.ph!=='ask')return;qBusy=true;
+    try{await wait(500);const R=await o.api('tquiz',{cls,q:z.i},3);if(S.quiz?.ph!=='ask'||S.quiz.i!==z.i)return;const sc={...z.sc},last={},cnt=[0,0,0,0];
+      for(const s of L.students){const r=R[s.num],c=sc[s.num]||[0,0,s.nick];let p=0;if(r){p=qpoint(z,z.i,r);try{const v=JSON.parse(r.v);if(v.r===z.run&&v.a in cnt)cnt[v.a]++}catch(e){}}sc[s.num]=[c[0]+p,c[1]+(p?1:0),s.nick];if(p)last[s.num]=p}
+      await setQ({ph:'show',sc,last,cnt})}finally{qBusy=false}
+  }
+  const ask=i=>setQ({ph:'ask',i,start:o.now()+3500,len:QSEC*1000,last:{},cnt:null});
+  async function quizT(){
+    const z=S?.quiz;let el=o.$('.qz1');if(!z){el?.remove();qT='';return}
+    if(z.ph==='ask'&&!qBusy){try{qA=await o.api('tquiz',{cls,q:z.i})}catch(e){}if(S.quiz!==z&&S.quiz?.ph!=='ask')return quizT()}
+    const now=o.now(),wt=z.ph==='ask'&&now<z.start,k=[z.run,z.i,z.ph,wt].join();
+    if(!el){el=document.createElement('div');el.className='qz1 full';root.append(el);qT=''}
+    const N=L?L.students.filter(s=>s.on).length:0,n=Object.values(qA||{}).filter(r=>{try{return JSON.parse(r.v).r===z.run}catch(e){return false}}).length;
+    if(k!==qT){qT=k;const Q=QUIZ[z.i],R=qrank(z.sc),end='<button data-a="qstop">대회 끝내기</button>',head=`<div class="qh"><span class="tag">${z.i+1} / ${QUIZ.length}</span><span class="tag">${short[Q.l]}</span><span class="sp"></span><span data-n></span><span class="qt" data-t></span></div>`;
+      if(z.ph==='lobby')el.innerHTML=`<div class="qmid"><h2>AI 아트 퀴즈 대회</h2><p style="font-size:22px">${QUIZ.length}문제 · 한 문제에 ${QSEC}초</p><p class="n" data-c></p><p>명이 들어와 있어요</p><div class="row" style="justify-content:center"><button class="pri" data-a="qnext" data-v="0">1번 문제 시작</button>${end}</div></div>`;
+      else if(wt)el.innerHTML=head+`<div class="qmid"><p style="font-size:26px">${z.i+1}번 문제</p><p class="n" data-cd></p></div>`;
+      else if(z.ph==='ask')el.innerHTML=head+`<div class="qbar"><s></s></div><h2>${Q.q}</h2>${qopts(z,z.i,false)}<div class="row"><button class="pri" data-a="qshow">정답 공개</button>${end}</div>`;
+      else if(z.ph==='show'){el.innerHTML=head+`<h2>${Q.q}</h2>${qopts(z,z.i,false)}<p class="qw">${Q.w}</p><div class="row"><button class="pri" data-a="qrank">${z.i+1<QUIZ.length?'순위 보기':'최종 순위 발표'}</button>${z.i+1<QUIZ.length?`<button data-a="qnext" data-v="${z.i+1}">다음 문제</button>`:''}${end}</div>`;el.querySelectorAll('.qo button').forEach((b,j)=>{const x=document.createElement('em');x.textContent=(z.cnt?.[j]||0)+'명';b.append(x)})}
+      else{el.innerHTML=`<h2 style="text-align:center">${z.ph==='end'?'최종 순위':'지금까지 순위'}</h2>${R.length?qboard(R):'<p style="text-align:center">아직 점수가 없어요.</p>'}<div class="row" style="justify-content:center">${z.ph==='end'?'<button data-a="qcopy">순위표 복사</button>':`<button class="pri" data-a="qnext" data-v="${z.i+1}">다음 문제</button>`}${end}</div>`;qnames(el,R)}}
+    const q=s=>el.querySelector(s);if(q('[data-c]'))q('[data-c]').textContent=N;if(q('[data-cd]'))q('[data-cd]').textContent=Math.max(1,Math.ceil((z.start-now)/1000));if(q('[data-n]'))q('[data-n]').textContent=z.ph==='ask'?`답한 학생 ${n} / ${N}명`:'';if(q('[data-t]'))q('[data-t]').textContent=z.ph==='ask'&&!wt?Math.max(0,Math.ceil((z.start+z.len-now)/1000)):'';if(q('.qbar s'))q('.qbar s').style.width=Math.max(0,Math.min(100,(z.start+z.len-now)/z.len*100))+'%';
+    if(z.ph==='ask'&&!wt&&!qBusy&&(now>z.start+z.len+900||N&&n>=N&&now>z.start+1500))reveal().catch(e=>o.say(e.message));
+  }
+  setInterval(()=>{if(cls&&S?.quiz)quizT().catch(()=>{})},250);
   async function openTab(t){tab=t;last='';paint();pane(true);if(t==='work'){W=await o.api('tworks',{cls},3);if(tab===t)pane(true)}if(t==='prog'){matrix=await o.api('tmatrix',{cls},3);if(tab===t)pane(true)}if(t==='ans'||t==='live')poll().catch(()=>{})}
   async function stu(n){
     const s=L.students.find(x=>x.num===n),v=await o.api('tstudent',{cls,num:n},3);const P=Object.keys(v).map(Number).sort((a,b)=>a-b).filter(p=>META[p-1]&&plain(p,v[p]));
@@ -302,7 +352,9 @@ function Teacher(root,raw,opt={}){
     for(let i=0;i<N.length;i++){b.textContent=`만드는 중 ${i+1}/${N.length}`;const f=await sheetOf(N[i].num,l,W);if(!f)continue;n++;zip?files.push([Sheet.clean(f.nick)+'.pdf',await Sheet.pdf(f)]):await Sheet.draw(d,f)}
     if(!n)return o.say('아직 쓴 활동지가 없어요.');
     Sheet.save(zip?await Sheet.zip(files):await d.end(),Sheet.clean(`AI아트_${c}_${Sheet.part(l)}`)+(zip?'.zip':'.pdf'));o.say(`${n}명의 활동지를 내려받았어요.`)});
-  const A={student:()=>opt.student(),
+  const A={qopen:async()=>{await o.api('tquizclear',{cls},3);qA={};setQ({run:Date.now().toString(36),ph:'lobby',i:0,start:0,len:QSEC*1000,sc:{},last:{}},{});quizT()},qnext:v=>{qA={};ask(+v);quizT()},qshow:()=>reveal(),qrank:()=>{setQ({ph:S.quiz.i+1<QUIZ.length?'board':'end'});quizT()},
+    qstop:async()=>{if(S.quiz.ph==='lobby'||await o.ask('퀴즈 대회를 끝낼까요? 학생 화면이 수업으로 돌아가고 순위는 사라져요.','끝내기')){set({quiz:null});quizT()}},qcopy:()=>o.copy(['순위\t닉네임\t점수\t맞힌 문제',...qrank(S.quiz.sc).map(r=>[r.rank,r.nick,r.score,r.ok].join('\t'))].join('\n')),
+    student:()=>opt.student(),
 dls:(v,b)=>one(v,b,null),dlone:(v,b)=>one(v,b,part()),dlall:(v,b)=>all(b,false),dlzip:(v,b)=>all(b,true),
     out:()=>o.logout(),choose,classes:o.guard(async()=>{C=(await o.api('tclasses')).classes;pick()}),
     delc:async v=>{if(await o.ask('이 반의 학생, 기록, 작품이 모두 삭제돼요. 되돌릴 수 없어요.','모두 삭제')){C=await o.api('tdrop',{cls:v});pick()}},
@@ -317,7 +369,7 @@ dls:(v,b)=>one(v,b,null),dlone:(v,b)=>one(v,b,part()),dlall:(v,b)=>all(b,false),
     show:async v=>{const w=W.works.find(x=>x.id===v);await o.api('tshow',{cls,ids:[v],on:!w.shown});await openTab('work')},allshow:async()=>{await o.api('tshow',{cls,ids:W.works.filter(w=>!w.shown).map(w=>w.id),on:true});await openTab('work')},
     tsee:v=>{const w=W.works.find(x=>x.id===v);o.dlg(`<img class="w" data-i="${E(w.img)}" alt="${E(w.title)}">${o.lab(w)}<div class="row"><button class="warn" data-a="delw" data-v="${E(v)}">작품 삭제</button><button data-a="x">닫기</button></div>`)},
     delw:async v=>{if(await o.ask('이 작품을 지울까요? 되돌릴 수 없어요.','삭제')){await o.api('tdel',{table:'작품',id:v});await openTab('work')}},delfb:async v=>{if(await o.ask('이 피드백을 지울까요?','삭제')){await o.api('tdel',{table:'피드백',id:v});await openTab('work')}},
-    copyp:()=>o.copy([['닉네임',...short],...L.students.map(s=>[s.nick,...short.map((_,i)=>lp(s.num,i))])].map(r=>r.join('\t')).join('\n')),
+    copyp:()=>o.copy([['닉네임','전체',...short],...L.students.map(s=>[s.nick,overall(matrix[s.num]),...short.map((_,i)=>lp(s.num,i))])].map(r=>r.join('\t')).join('\n')),
     link:()=>{const u=ub()+'#'+cls;o.dlg(`<h2>${E(cname())} 접속 안내</h2><p style="font-size:64px;font-weight:700;line-height:1">${E(cls)}</p>${u?`${qr(u)}<p style="overflow-wrap:anywhere">${E(u)}</p><div class="row"><button class="pri" data-a="cpu" data-v="${E(u)}">주소 복사</button><button data-a="x">닫기</button></div>`:'<p>실제 수업용으로 설치하면 여기에 학생 접속 주소와 QR 코드가 나와요.</p><div><button data-a="x">닫기</button></div>'}`)},cpu:v=>o.copy(v)};
   o.on(A);
   document.addEventListener('keydown',e=>{if(!cls||!o.$('.slide')||o.$('dialog')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!(big||root.contains(e.target)||e.target===document.body))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(page+1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(page-1);else if(e.key==='Escape'&&big){big=false;paint()}else return;e.preventDefault()});

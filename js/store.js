@@ -89,6 +89,9 @@ function StudentStore() {
       await ref().update({ [`images/${me.cls}/${id}`]: { sid: me.num, d: a.data }, [`thumbs/${me.cls}/${id}`]: { sid: me.num, d: t } });
       return id;
     },
+    /* 퀴즈 답은 answers의 p201~p215에 저장해요 */
+    qans: a => ref(`answers/${me.cls}/p${201 + a.q}/${me.num}`).set({ v: JSON.stringify({ a: a.a, r: a.run }), pct: 100, ts: NOW }),
+    qmine: async a => { const r = await val(`answers/${me.cls}/p${201 + a.q}/${me.num}`), v = r && JSON.parse(r.v); return v && v.r === a.run ? v.a : null; },
     img: a => o.img(me.cls, a.id),
     putWork: async a => {
       const w = a.w, id = w.id || crypto.randomUUID(), s = (v, n) => String(v || '').slice(0, n);
@@ -127,7 +130,7 @@ function TeacherStore() {
   };
   const watch = async c => {
     if (code === c) return D.ready;
-    stop(); code = c; const d = D; ['students', 'presence', 'claims'].forEach(t => subs.push(o.live(`${t}/${c}`, v => { d[t] = v || {}; })));
+    stop(); code = c; const d = D; ['students', 'presence', 'claims', 'progress'].forEach(t => subs.push(o.live(`${t}/${c}`, v => { d[t] = v || {}; })));
     subs.push(o.live('state/' + c, v => { d.st = v && JSON.parse(v.j); }), o.live(`classes/${c}/open`, v => { d.open = !!v; }));
     d.ready = Promise.all(subs.map(s => s.ready)); return d.ready;
   };
@@ -150,10 +153,15 @@ function TeacherStore() {
       await watch(a.cls); const d = D; d.st || fail('반을 찾을 수 없어요.');
       if (page !== a.page) { page = a.page; pageSub && pageSub.stop(); d.ans = {}; const n = page; pageSub = o.live(`answers/${code}/p${n}`, v => { if (page === n) d.ans = v || {}; }); await pageSub.ready; }
       const P = d.presence;
-      return { st: d.st, now: o.now(), open: d.open, claims: Object.entries(d.claims).map(([num, c]) => ({ num, nick: d.students[num]?.nick || c.nick })),
+      return { st: d.st, now: o.now(), open: d.open, prog: Object.fromEntries(Object.entries(d.progress).map(([n, v]) => [n, Object.fromEntries(Object.entries(v).map(([p, x]) => [p.slice(1), x]))])), claims: Object.entries(d.claims).map(([num, c]) => ({ num, nick: d.students[num]?.nick || c.nick })),
         ans: Object.entries(d.ans).filter(([n]) => d.students[n]).map(([num, r]) => ({ num, pct: r.pct, v: JSON.parse(r.v) })),
         students: Object.entries(d.students).map(([num, s]) => { const p = P[num] || {}; return { num, nick: s.nick, page: p.page || 0, hand: p.hand || '', mood: p.mood || '', on: !!p.on }; }).sort((x, y) => x.nick.localeCompare(y.nick, 'ko')) };
     },
+    tquiz: async a => {
+      if (D.qn !== a.q || !D.qsub) { D.qsub && D.qsub.stop(); const d = D; d.qn = a.q; d.qa = {}; d.qsub = o.live(`answers/${a.cls}/p${201 + a.q}`, v => { if (d.qn === a.q) d.qa = v || {}; }); subs.push(d.qsub); }
+      await D.qsub.ready; return D.qa;
+    },
+    tquizclear: a => { const u = {}; for (let i = 201; i <= 215; i++) u[`answers/${a.cls}/p${i}`] = null; return ref().update(u); },
     tgate: a => ref(`classes/${a.cls}/open`).set(!!a.open),
     tclaim: async a => {
       const c = D.claims[a.num]; if (!c) return; const u = { [`claims/${a.cls}/${a.num}`]: null }, s = D.students[a.num];
@@ -181,6 +189,7 @@ function TeacherStore() {
       const s = a.num, [S, P, W, T, F] = await Promise.all([val(`students/${c}/${s}`), val(`progress/${c}/${s}`), val(`works/${c}/${s}`), val(`thumbs/${c}`), val(`feedback/${c}`)]);
       ['students', 'claims', 'presence', 'progress', 'works', 'sent'].forEach(t => { u[`${t}/${c}/${s}`] = null; }); if (S) u[`members/${c}/${S.uid}`] = null;
       for (const p in P || {}) u[`answers/${c}/${p}/${s}`] = null;
+      for (let i = 201; i <= 215; i++) u[`answers/${c}/p${i}/${s}`] = null;
       for (const w in W || {}) { u[`gallery/${c}/${w}`] = null; u[`feedback/${c}/${w}`] = null; }
       for (const w in F || {}) if (!(W || {})[w] && F[w][s]) u[`feedback/${c}/${w}/${s}`] = null;
       for (const i in T || {}) if (T[i].sid === s) { u[`images/${c}/${i}`] = null; u[`thumbs/${c}/${i}`] = null; }

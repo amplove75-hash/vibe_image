@@ -1,7 +1,7 @@
 /* 교안 111쪽 가운데 학생이 직접 쓰는 쪽의 활동 */
 const LESSONS=[[1,18,'오리엔테이션','#14234B'],[19,34,'1차시 AI 이미지 체험','#EF6B5B'],[35,51,'2차시 캐릭터 디자인','#1F8A84'],[52,68,'3차시 포스터 & 썸네일','#F2B84B'],[69,82,'4차시 이미지 인식 체험','#6C7BE8'],[83,98,'5차시 통합 콘텐츠 제작','#C9A24B'],[99,111,'6차시 전시회 & 피드백','#22376B']];
 const LEV=['아직이에요','할 수 있어요','설명할 수 있어요'];
-const tx=(id,l,ph='',n=2)=>({t:'tx',id,l,ph,n}),ch=(id,l,o,x={})=>({t:'ch',id,l,o,...x}),ck=(id,l,o)=>({t:'ck',id,l,o}),tb=(id,l,rows,cols,x={})=>({t:'tb',id,l,rows,cols,...x}),im=(id,l)=>({t:'im',id,l}),sk=(id,l)=>({t:'sk',id,l}),co=(id,l,d)=>({t:'co',id,l,d}),cp=o=>({t:'cp',o}),lk=(l,u)=>({t:'lk',l,u}),cr=(p,ids,l)=>({t:'cr',p,ids,l}),say=l=>({t:'say',l});
+const tx=(id,l,ph='',n=2)=>({t:'tx',id,l,ph,n}),ch=(id,l,o,x={})=>({t:'ch',id,l,o,...x}),ck=(id,l,o)=>({t:'ck',id,l,o}),tb=(id,l,rows,cols,x={})=>({t:'tb',id,l,rows,cols,...x}),im=(id,l)=>({t:'im',id,l}),sk=(id,l)=>({t:'sk',id,l}),co=(id,l,d)=>({t:'co',id,l,d}),cp=(o,pre)=>({t:'cp',o,pre}),lk=(l,u)=>({t:'lk',l,u}),cr=(p,ids,l)=>({t:'cr',p,ids,l}),say=l=>({t:'say',l});
 const ox=(n,l,ans,why)=>ch('c'+n,l,['O','X'],{ans,why,big:1});
 const prep=(...o)=>[ck('prep','준비물을 확인해요',o)];
 const selfCheck=(...o)=>o.map((l,i)=>ch('s'+i,l,LEV));
@@ -37,10 +37,10 @@ const ACT={
 36:prep('Leonardo 로그인','AutoDraw(로그인 불필요)','1차시 기록표','토큰 가계부'),
 38:[ch('sh','내 캐릭터의 형태 언어는?',['원 · 친근함','네모 · 든든함','세모 · 날카로움']),tx('sil','까맣게 칠해도 알아볼 수 있는 나의 실루엣 특징')],
 39:[tx('dna','고정 문장 · 캐릭터 DNA','나나, 16살 마법사, 은색 단발, 황금빛 눈, 파란 별무늬 로브, anime style',3),tx('var','변화 문장','웃으며 손 흔드는 모습, 정면',2),{t:'mk',l:'완성 프롬프트',ids:['dna','var']}],
-40:[say('실제 인물이나 유명 캐릭터는 쓰지 않아요.'),tx('n','캐릭터 이름 · 나이 · 직업','나나, 16살, 견습 마법사',1),tx('f','형태 언어','둥근 얼굴 + 뾰족한 모자',1),tx('h','머리카락 · 눈','은색 단발, 황금빛 눈',1),tx('w','의상 · 소품','파란 별무늬 로브, 작은 지팡이',1),tx('p','성격 · 세계관','호기심 많음, 별을 모으는 마을 출신',2),tx('c','대표 색 3가지 · 화풍','파랑·은색·노랑 / anime style',1)],
-41:[LEO,cr(40,['n','h','w','c'],'설정 시트에서 가져온 DNA 재료'),cr(39,['dna'],'내 DNA 문장'),ck('step','따라 한 단계',['DNA 문장 만들기','‘흰 배경, 정면, 전신’으로 기준 이미지','변화 문장만 바꿔 4장 더'])],
+40:[say('실제 인물이나 유명 캐릭터는 쓰지 않아요.'),tx('n','캐릭터 이름 · 나이 · 직업','나나, 16살, 견습 마법사',1),tx('f','형태 언어','둥근 얼굴 + 뾰족한 모자',1),tx('h','머리카락 · 눈','은색 단발, 황금빛 눈',1),tx('w','의상 · 소품','파란 별무늬 로브, 작은 지팡이',1),tx('p','성격 · 세계관','호기심 많음, 별을 모으는 마을 출신',2),tx('c','대표 색 3가지 · 화풍','파랑·은색·노랑 / anime style',1),{t:'pr',id:'dna',l:'전체 프롬프트',ids:['n','f','h','w','c'],tail:'흰 배경, 정면, 전신'},LEO,im('base','생성한 내 캐릭터 이미지')],
+41:[LEO,cr(40,['dna'],'내 캐릭터 전체 프롬프트'),ck('step','따라 한 단계',['DNA 문장 만들기','‘흰 배경, 정면, 전신’으로 기준 이미지','변화 문장만 바꿔 4장 더'])],
 42:[cp([['3차 · 완성','나나, 16살 마법사, 은색 단발, 황금빛 눈, 파란 별무늬 로브, anime style, 흰 배경, 정면 전신']]),tx('v3','내 캐릭터의 3차 완성 프롬프트','',3)],
-43:[cr(39,['dna'],'내 DNA 문장'),cp([['밝은 인사','웃으며 손을 흔드는 모습, 정면, 상반신','smiling and waving, front view, upper body'],['달리기','앞으로 힘차게 달려가는 모습, 옆모습, 전신','running forward energetically, side view, full body'],['마법 시전','지팡이에서 별빛이 터지는 순간, 아래에서 올려다본 시점','casting a spell with starlight, low angle'],['생각 중','턱을 괴고 고민하는 표정, 클로즈업','thinking with hand on chin, close-up']])],
+43:[{...cr(40,['dna'],'내 DNA 문장'),cut:1},cp([['밝은 인사','웃으며 손을 흔드는 모습, 정면, 상반신','smiling and waving, front view, upper body'],['달리기','앞으로 힘차게 달려가는 모습, 옆모습, 전신','running forward energetically, side view, full body'],['마법 시전','지팡이에서 별빛이 터지는 순간, 아래에서 올려다본 시점','casting a spell with starlight, low angle'],['생각 중','턱을 괴고 고민하는 표정, 클로즈업','thinking with hand on chin, close-up']],1)],
 44:[...['정면 (기준)','인사','달리기','마법 시전','생각 중'].flatMap((x,i)=>[im('i'+i,(i+1)+' '+x),tx('t'+i,'변화 문장','',1)]),tx('same','가장 ‘같은 캐릭터’처럼 보이는 두 장은 몇 번과 몇 번?','',1)],
 45:[lk('AutoDraw 열기','https://www.autodraw.com'),tx('mis','AI가 내 낙서를 무엇으로 착각했나요?')],
 46:[ck('oc','내 캐릭터를 점검해요',['유명 캐릭터 이름을 넣지 않았다','특정 작가·회사 이름을 넣지 않았다','실제 사람의 얼굴을 바탕으로 하지 않았다','이름·세계관·대표 색을 직접 정했다','기존 캐릭터를 떠올리지 않는지 짝에게 물어봤다'])],
@@ -91,8 +91,14 @@ const ACT={
 110:selfCheck('작품집을 QR 코드로 공유하고 전시했다','1분 발표를 시간 안에 마쳤다','친구 3명에게 구체적인 피드백을 썼다','4대 약속을 지키며 6차시 작품을 완성했다')
 };
 for(const p in TERMS)ACT[p]=[{t:'qz',id:'score',terms:TERMS[p]}];
-const KEEP='tx ch ck tb im sk co qz qr'.split(' '),LAST=111;
+const KEEP='pr tx ch ck tb im sk co qz qr'.split(' '),LAST=111;
 const fields=p=>(ACT[p]||[]).filter(f=>KEEP.includes(f.t));
+const PAGES=Object.keys(ACT).map(Number).filter(p=>fields(p).length);
+/* 전체 진도율: 활동이 있는 모든 쪽의 완성도 평균 */
+const overall=m=>Math.round(PAGES.reduce((t,p)=>t+(m?.[p]||0),0)/PAGES.length);
+/* 설정 시트 칸을 프롬프트 한 줄로 이어요 */
+const compose=(f,v)=>{const t=f.ids.map(k=>String(v[k]||'').trim()).filter(Boolean).map((x,i,a)=>x.includes('/')?x.replace(/^([^/]+?)\s*\/\s*/,(_,c)=>c+(/색감$/.test(c)?'':' 색감')+', '):x).join(', ');return t?t+', '+f.tail:''};
+const onlyDna=t=>String(t||'').replace(/,?\s*흰 배경,\s*정면,?\s*전신\s*$/,'');
 const lessonOf=p=>LESSONS.findIndex(l=>p>=l[0]&&p<=l[1]);
 const HELP={1:30,2:47,3:64,4:78,5:94};
 const full=(f,v)=>f.t==='ck'?(v||[]).length/f.o.length:f.t==='tb'?Object.values(v||{}).filter(x=>String(x).trim()).length/(f.rows.length*f.cols.length):v!=null&&String(v).trim()?1:0;
