@@ -20,7 +20,7 @@ const Sheet = (() => {
     }
     async function text(t, { s = 25, w = 400, c: k = INK, gap = 0, bar = '' } = {}) { font(s, w); const lh = s * 1.55, L = wrap(t, IN - (bar ? 28 : 0)); for (const l of L) { await need(lh); font(s, w); if (bar) { x.fillStyle = bar; x.fillRect(M, y, 5, lh + 1); } x.fillStyle = k; x.fillText(l, M + (bar ? 26 : 0), y + s * 1.12); y += lh; } y += gap; }
     const q = async t => { font(25, 700); await need(wrap(t, IN).length * 39 + 46); await text(t, { w: 700, gap: 6 }); };
-    async function head(p, t, room = 200) { await need(room); if (y > 130) y += 18; const k = LESSONS[lessonOf(p)][3]; font(34, 700); const L = wrap(t, IN - 130), h = L.length * 46 + 26; x.fillStyle = k; x.fillRect(M, y, 98, h); x.fillStyle = lessonOf(p) % 2 && lessonOf(p) !== 6 || lessonOf(p) === 4 ? '#0E1730' : '#fff'; font(26, 700); x.textAlign = 'center'; x.fillText(p + '쪽', M + 49, y + h / 2 + 9); x.textAlign = 'left'; font(34, 700); x.fillStyle = INK; L.forEach((l, i) => x.fillText(l, M + 122, y + 47 + i * 46)); y += h + 24; }
+    async function head(p, t, room = 200) { await need(room); if (y > 130) y += 18; const k = LESSONS[lessonOf(p)][3]; font(34, 700); const L = wrap(t, IN - 130), h = L.length * 46 + 26; x.fillStyle = k; x.fillRect(M, y, 98, h); x.fillStyle = lessonOf(p) % 2 && lessonOf(p) !== 6 || lessonOf(p) === 4 ? '#0E1730' : '#fff'; font(no(p).length > 3 ? 21 : 26, 700); x.textAlign = 'center'; x.fillText(no(p) + '쪽', M + 49, y + h / 2 + 9); x.textAlign = 'left'; font(34, 700); x.fillStyle = INK; L.forEach((l, i) => x.fillText(l, M + 122, y + 47 + i * 46)); y += h + 24; }
     async function chips(o, v) { font(23, 600); let cx = M; await need(60); for (const t of o) { font(23, 600); const w = Math.min(IN, x.measureText(t).width + 40); if (cx + w > W - M) { cx = M; y += 58; await need(60); font(23, 600); } const on = v === t; x.beginPath(); x.roundRect(cx, y, w, 46, 9); x.fillStyle = on ? INK : '#F1F4FA'; x.fill(); x.fillStyle = on ? '#fff' : MUTE; x.fillText(fit(t, w - 30), cx + 20, y + 31); cx += w + 10; } y += 76; }
     async function checks(o, v) { for (let i = 0; i < o.length; i++) { font(24, 400); const L = wrap(o[i], IN - 46), h = L.length * 36 + 8; await need(h); const on = v.includes(i); x.lineWidth = 2.5; x.strokeStyle = on ? '#1F8A84' : '#A9B3C9'; x.fillStyle = '#1F8A84'; x.beginPath(); x.roundRect(M, y + 4, 27, 27, 5); on ? x.fill() : x.stroke(); if (on) { x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(M + 6, y + 18); x.lineTo(M + 12, y + 24); x.lineTo(M + 21, y + 11); x.stroke(); } font(24, 400); x.fillStyle = INK; L.forEach((l, j) => x.fillText(l, M + 44, y + 27 + j * 36)); y += h; } y += 20; }
     async function table(rows) {
@@ -45,21 +45,22 @@ const Sheet = (() => {
 
   const has = (p, v) => fields(p).some(f => { const x = v?.[f.id]; return Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.values(x).some(y => String(y).trim()) : x != null && String(x).trim(); });
   /* 쓴 내용이 있는 활동 쪽만 골라요. lesson이 없으면 전체 */
-  const filled = (ans, lesson) => { const o = []; for (let p = 1; p <= LAST; p++) if ((lesson == null || lessonOf(p) === lesson) && has(p, ans[p])) o.push(p); return o; };
+  const filled = (ans, lesson) => { const o = []; for (const p of ORDER) if ((lesson == null || lessonOf(p) === lesson) && has(p, ans[p])) o.push(p); return o; };
 
   /* 한 학생의 활동지를 문서 d에 이어서 그려요 */
   async function draw(d, { nick, cname, ans, pages, works = [], pic }) {
     const sample = nick + cname + '가나다'; await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 24px "Pretendard Variable"`, sample + JSON.stringify(pages.map(p => [title(p), ACT[p], ans[p]])) + JSON.stringify(works)).catch(() => {})));
     d.set(nick, cname + ' · ' + today()); const img = async id => { try { return id ? await load(await pic(id)) : null; } catch (e) { return null; } }; if (pages.length) await d.page();
     for (const p of pages) {
-      const v = ans[p] || {}, F = ACT[p]; await d.head(p, title(p), /^(im|sk)$/.test(F.find(f => KEEP.includes(f.t))?.t) ? 640 : 200);
+      const v = ans[p] || {}, F = ACT[p]; await d.head(p, title(p), /^(im|sk|fs)$/.test(F.find(f => KEEP.includes(f.t))?.t) ? 640 : 200);
       for (let i = 0; i < F.length; i++) {
         const f = F[i], a = v[f.id];
-        if (f.t === 'tx' || f.t === 'pr' || f.t === 'qr') { await d.q(f.t === 'qr' ? '작품집 링크' : f.l); await d.text(a && String(a).trim() ? a : '—', { bar: LESSONS[lessonOf(p)][3], gap: 26 }); }
+        if (f.t === 'tx' || f.t === 'pr' || f.t === 'pf' || f.t === 'qr') { if (f.opt && !a) continue; await d.q(f.t === 'qr' && !f.opt ? '작품집 링크' : f.l); await d.text(a && String(a).trim() ? a : '—', { bar: LESSONS[lessonOf(p)][3], gap: 26 }); }
         else if (f.t === 'ch') { await d.q(f.l); await d.chips(f.o, a); }
         else if (f.t === 'ck') { await d.q(f.l); await d.checks(f.o, a || []); }
         else if (f.t === 'tb') { await d.q(f.l === '정확도는 자동으로 계산돼요' ? '데이터 실험 기록' : f.l); await d.table([['', ...f.cols, ...(f.acc ? ['정확도'] : [])], ...f.rows.map((r, y) => [r, ...f.cols.map((_, x) => String(a?.[y + '_' + x] ?? '')), ...(f.acc ? [a?.[y + '_0'] && !isNaN(a[y + '_0']) ? Math.round(a[y + '_0'] * 10) + '%' : ''] : [])])]); }
         else if (f.t === 'im' || f.t === 'sk') { const L = []; while (F[i] && (F[i].t === 'im' || F[i].t === 'sk')) { if (v[F[i].id] || F[i + 1]?.t === f.t || L.length) L.push([F[i].l, await img(v[F[i].id])]); else L.push([F[i].l, null]); i++; } i--; await d.pics(L); }
+        else if (f.t === 'fs') { const L = []; for (const y of a || []) L.push([y.n, await img(y.i)]); await d.q(f.l); if (L.length) await d.pics(L); else await d.text('—', { gap: 26 }); }
         else if (f.t === 'co') { const L = []; while (F[i]?.t === 'co') { L.push([F[i].l, v[F[i].id] || F[i].d]); i++; } i--; await d.colors(L); }
         else if (f.t === 'mk') { const t = f.ids.map(k => v[k]).filter(Boolean).join(', '); if (t) { await d.q(f.l); await d.text(t, { w: 600, bar: INK, gap: 26 }); } }
         else if (f.t === 'ac') { const R = ans[75]?.ex || {}, P = [0, 1, 2].map(y => R[y + '_0'] && !isNaN(R[y + '_0']) ? Math.min(100, R[y + '_0'] * 10) : null); if (P.some(x => x != null)) await d.graph(P); }

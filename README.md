@@ -1,6 +1,6 @@
 # AI 아트 스튜디오 수업 플랫폼
 
-교안 111쪽을 선생님이 넘기면 학생 화면이 함께 움직이고, 학생은 워크시트를 쓰고 작품을 올립니다.
+교안 111쪽과 추가 화면(107-1쪽)을 선생님이 넘기면 학생 화면이 함께 움직이고, 학생은 워크시트를 쓰고 작품을 올립니다.
 
 - 학생: https://amplove75-hash.github.io/vibe_image/
 - 선생님: https://amplove75-hash.github.io/vibe_image/teacher.html
@@ -40,6 +40,7 @@
 | `js/app.js` | 학생 화면과 선생님 화면 |
 | `js/download.js` | 활동지 PDF 만들기 |
 | `js/script.js` | 쪽마다 선생님 강의 대본 |
+| `js/portfolio.js` | 107-1쪽 포트폴리오 프롬프트 예시와 PDF 읽기 |
 | `js/quiz.js` | 퀴즈 대회 15문제 |
 | `js/camera.js` | 18쪽 카메라 3D 장면 |
 | `js/store.js` | 파이어베이스 연결 |

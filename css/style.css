@@ -85,3 +85,9 @@ dialog{border:0;border-radius:14px;padding:20px;width:min(720px,calc(100vw - 24p
 .prg{display:block;height:7px;border-radius:4px;background:#0002;overflow:hidden;margin-top:5px}.prg s{display:block;height:100%;background:#1F8A84}.st1 .prg{background:var(--card)}
 .mk textarea{color:var(--ink)}
 .say{line-height:1.75;display:grid;gap:14px}.say .ask,.say .how{border-radius:10px;padding:12px 14px;background:var(--soft);line-height:1.6}.say .ask{background:#F2B84B;color:#14234B}.say b{font-size:15px}.say .how{font-size:.88em}
+.up{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:8px;background:var(--navy);color:#fff;font-weight:600;cursor:pointer;position:relative;overflow:hidden}.up input{position:absolute;inset:0;opacity:0;cursor:pointer}.up:focus-within{outline:3px solid #F2B84B;outline-offset:2px}
+.fsx{margin-top:8px}.fsx .ths{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.fsx figure{display:grid;gap:5px}.fsx figure input{min-height:36px;padding:4px 8px;font-size:14px}
+.ths.pk{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.pk label{display:grid;gap:4px;cursor:pointer;align-content:start}.pk input{width:18px;height:18px;vertical-align:-3px}
+.ex{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}.ex summary{cursor:pointer;padding:6px 0}.ex summary b{margin-right:8px}.pv{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;max-height:260px;overflow:auto;margin-bottom:8px}
+.mk button.gold{background:#F2B84B;font-size:17px}
+.ths img{border:1px solid var(--line)}
