@@ -86,15 +86,16 @@ const ACT={
 104:[tx('a','10초 · 소개','안녕하세요, 저는 ____이고, 제 작품은 ‘____’입니다.'),tx('b','20초 · 창작 과정','____을 표현하려고 ____ 도구로, 프롬프트를 ___번 고쳐 만들었어요.'),tx('c','20초 · 어려움과 해결','가장 어려웠던 점은 ____였고, ____ 방법으로 해결했어요.'),tx('d','10초 · 앞으로','앞으로 이 기술을 ____에 써 보고 싶습니다. 감사합니다!'),{t:'tm'}],
 106:[{t:'gw',l:'작품관에서 피드백 카드 쓰기',fb:1}],
 107:[{t:'gw',l:'내 작품 올리기'},tx('best','MY BEST 작품을 고른 이유')],
-112:[{t:'fs',id:'f',l:'1. 작품 파일 모으기'},{t:'pf',id:'p',l:'2. 내 포트폴리오 사이트 프롬프트'},{t:'say',l:'3. 프롬프트를 복사하고, 아래 도구를 열어 작품 이미지를 함께 첨부한 뒤 붙여 넣어요(Ctrl+V). AI가 코드만 주면 메모장에 붙여 넣어 index.html로 저장하고, 압축을 푼 images 폴더와 같은 곳에 두고 열어요.'},lk('Canva Code 열기','https://www.canva.com/ai-code-generator/'),{t:'qr',id:'url',opt:1,l:'4. 완성한 사이트 주소를 붙여 넣으면 QR이 나와요 (만든 사람만)',ph:'https://…'}],
+112:[{t:'fs',id:'f',l:'1. 작품 파일 모으기'},{t:'pf',id:'p',l:'2. 내 포트폴리오 사이트 프롬프트'},{t:'say',l:'3. 프롬프트를 복사하고, 아래 도구를 열어 작품 이미지를 함께 첨부한 뒤 붙여 넣어요(Ctrl+V). AI가 코드만 주면 메모장에 붙여 넣어 index.html로 저장하고, 압축을 푼 images 폴더와 같은 곳에 두고 열어요. 완성한 사이트는 다음 쪽(107-2쪽)에 올려 친구들과 함께 봐요.'},lk('Canva Code 열기','https://www.canva.com/ai-code-generator/'),{t:'qr',id:'url',opt:1,l:'4. 완성한 사이트 주소를 붙여 넣으면 QR이 나와요 (만든 사람만)',ph:'https://…'}],
+113:[{t:'st',id:'s',l:'내 사이트 올리기'}],
 108:[tx('b','수업 전, 나는 AI 그림을…','',3),tx('a','수업 후, 나는 AI 그림을…','',3),tx('p','가장 자랑스러운 작품과 그 이유','',3)],
 109:think('AI가 누구나 그림을 만들 수 있게 해 준다면, 앞으로 ‘창작자’에게 가장 중요한 능력은 무엇일까요?','이번 수업에서 배운 것을 우리 학과(농업·생명·환경 등)의 진로와 어떻게 연결할 수 있을까요?'),
 110:selfCheck('작품집을 QR 코드로 공유하고 전시했다','1분 발표를 시간 안에 마쳤다','친구 3명에게 구체적인 피드백을 썼다','4대 약속을 지키며 6차시 작품을 완성했다')
 };
 for(const p in TERMS)ACT[p]=[{t:'qz',id:'score',terms:TERMS[p]}];
-const KEEP='fs pf pr tx ch ck tb im sk co qz qr'.split(' '),LAST=112;
-/* 112는 교안에 없는 추가 화면이에요. 107쪽 다음에 보이고 ‘107-1쪽’이라고 불러요 */
-const ORDER=[...Array(107).keys()].map(i=>i+1).concat(112,108,109,110,111),no=p=>p==112?'107-1':String(p);
+const KEEP='st fs pf pr tx ch ck tb im sk co qz qr'.split(' '),LAST=113;
+/* 112, 113은 교안에 없는 추가 화면이에요. 107쪽 다음에 보이고 ‘107-1쪽’, ‘107-2쪽’이라고 불러요 */
+const ORDER=[...Array(107).keys()].map(i=>i+1).concat(112,113,108,109,110,111),no=p=>p>111?'107-'+(p-111):String(p);
 const near=(p,d)=>ORDER[Math.max(0,Math.min(ORDER.length-1,ORDER.indexOf(+p)+d))];
 const fields=p=>(ACT[p]||[]).filter(f=>KEEP.includes(f.t));
 const PAGES=ORDER.filter(p=>ACT[p]).filter(p=>fields(p).length);
@@ -103,8 +104,8 @@ const overall=m=>Math.round(PAGES.reduce((t,p)=>t+(m?.[p]||0),0)/PAGES.length);
 /* 설정 시트 칸을 프롬프트 한 줄로 이어요 */
 const compose=(f,v)=>{const t=f.ids.map(k=>String(v[k]||'').trim()).filter(Boolean).map((x,i,a)=>x.includes('/')?x.replace(/^([^/]+?)\s*\/\s*/,(_,c)=>c+(/색감$/.test(c)?'':' 색감')+', '):x).join(', ');return t?t+', '+f.tail:''};
 const onlyDna=t=>String(t||'').replace(/,?\s*흰 배경,\s*정면,?\s*전신\s*$/,'');
-const lessonOf=p=>p==112?6:LESSONS.findIndex(l=>p>=l[0]&&p<=l[1]),pagesOf=i=>ORDER.filter(p=>lessonOf(p)===i);
+const lessonOf=p=>p>111?6:LESSONS.findIndex(l=>p>=l[0]&&p<=l[1]),pagesOf=i=>ORDER.filter(p=>lessonOf(p)===i);
 const HELP={1:30,2:47,3:64,4:78,5:94};
 const full=(f,v)=>f.t==='ck'?(v||[]).length/f.o.length:f.t==='tb'?Object.values(v||{}).filter(x=>String(x).trim()).length/(f.rows.length*f.cols.length):v!=null&&String(v).trim()?1:0;
 const pct=(p,v)=>{const F=fields(p).filter(f=>!f.opt);return F.length?Math.round(F.reduce((s,f)=>s+full(f,v[f.id]),0)/F.length*100):0};
-const plain=(p,v)=>fields(p).map(f=>{const x=v[f.id];if(x==null||x==='')return'';const l=f.l||'용어 퀴즈';return l+': '+(f.t==='fs'?x.map(y=>y.n).join(', '):f.t==='ck'?x.map(i=>f.o[i]).join(', '):f.t==='tb'?Object.entries(x).map(([k,y])=>{const[r,c]=k.split('_');return f.rows[r]+' '+f.cols[c]+'='+y}).join(', '):f.t==='im'||f.t==='sk'?'(이미지)':x)}).filter(Boolean).join('\n');
+const plain=(p,v)=>fields(p).map(f=>{const x=v[f.id];if(x==null||x==='')return'';const l=f.l||'용어 퀴즈';return l+': '+(f.t==='st'?x.t:f.t==='fs'?x.map(y=>y.n).join(', '):f.t==='ck'?x.map(i=>f.o[i]).join(', '):f.t==='tb'?Object.entries(x).map(([k,y])=>{const[r,c]=k.split('_');return f.rows[r]+' '+f.cols[c]+'='+y}).join(', '):f.t==='im'||f.t==='sk'?'(이미지)':x)}).filter(Boolean).join('\n');

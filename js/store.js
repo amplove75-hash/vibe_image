@@ -89,6 +89,15 @@ function StudentStore() {
       await ref().update({ [`images/${me.cls}/${id}`]: { sid: me.num, d: a.data }, [`thumbs/${me.cls}/${id}`]: { sid: me.num, d: t } });
       return id;
     },
+    /* 웹사이트 저장: 내용은 images, 카드 그림은 thumbs */
+    putSite: async a => {
+      if (a.data.length > 690000) fail('사이트 코드가 너무 커요. 이미지를 코드 밖으로 빼 주세요.');
+      const id = crypto.randomUUID(), w = a.w.id && await val(`${at('works')}/${a.w.id}`), wid = a.w.id || crypto.randomUUID(), s = (v, n) => String(v || '').trim().slice(0, n), old = w && w.img;
+      await ref().update({ [`images/${me.cls}/${id}`]: { sid: me.num, d: a.data }, [`thumbs/${me.cls}/${id}`]: { sid: me.num, d: a.th } });
+      await ref().update({ [`${at('works')}/${wid}`]: { nick: me.nick, lesson: 6, title: s(a.w.title, 40), tool: a.w.tool, prompt: '', desc: s(a.w.desc, 200), img: id, at: NOW }, [`gallery/${me.cls}/${wid}`]: null });
+      if (old) await ref().update({ [`images/${me.cls}/${old}`]: null, [`thumbs/${me.cls}/${old}`]: null }).catch(() => {});
+      return { id: wid, img: id };
+    },
     /* 퀴즈 답은 answers의 p201~p215에 저장해요 */
     qans: a => ref(`answers/${me.cls}/p${201 + a.q}/${me.num}`).set({ v: JSON.stringify({ a: a.a, r: a.run }), pct: 100, ts: NOW }),
     qmine: async a => { const r = await val(`answers/${me.cls}/p${201 + a.q}/${me.num}`), v = r && JSON.parse(r.v); return v && v.r === a.run ? v.a : null; },

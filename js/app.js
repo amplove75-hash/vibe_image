@@ -15,7 +15,7 @@ function Base(root,raw,tag){
   o.say=m=>{o.$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;root.append(d);setTimeout(()=>d.remove(),2800)};
   o.guard=f=>async(...a)=>{try{return await f(...a)}catch(e){o.say(e.message)}};
   o.copy=async t=>{try{await navigator.clipboard.writeText(t);o.say('복사했어요.')}catch(e){const x=document.createElement('textarea');x.value=t;root.append(x);x.select();let k=false;try{k=document.execCommand('copy')}catch(_){}x.remove();o.say(k?'복사했어요.':'복사하지 못했어요. 글을 직접 선택해 주세요.')}};
-  o.src=n=>o.imgs['s'+n]||(o.imgs['s'+n]=Promise.resolve('slides/'+String(n).padStart(3,'0')+'.webp?v=4'));
+  o.src=n=>o.imgs['s'+n]||(o.imgs['s'+n]=Promise.resolve('slides/'+String(n).padStart(3,'0')+'.webp?v=5'));
   o.pic=id=>o.imgs[id]||(o.imgs[id]=o.api('img',{id},4).catch(e=>{delete o.imgs[id];throw e}));
   o.fill=(el=root)=>el.querySelectorAll('img[data-i]').forEach(i=>{const id=i.dataset.i;delete i.dataset.i;o.pic(id).then(s=>{i.src=s}).catch(()=>{i.alt='이미지를 불러오지 못했어요'})});
   o.slide=(box,n)=>{box.dataset.n=n;const set=(img,er)=>{if(box.dataset.n!=n)return;let i=box.querySelector('img'),e=box.querySelector('.er');if(img){if(!i){i=new Image;box.prepend(i)}i.alt=no(n)+'쪽 '+title(n);i.src=img}e?.remove();if(er)box.insertAdjacentHTML('beforeend','<div class="er">'+E(er)+'</div>')};const slow=setTimeout(()=>set(null,no(n)+'쪽을 불러오는 중…'),500);o.src(n).then(s=>{clearTimeout(slow);set(s)}).catch(e=>{clearTimeout(slow);set(null,e.message)});clearTimeout(o.pre);o.pre=setTimeout(()=>{for(const k of[near(n,1),near(n,2)])if(k!==n)o.src(k).then(s=>{new Image().src=s}).catch(()=>{})},600+Math.random()*1500)};
@@ -23,6 +23,16 @@ function Base(root,raw,tag){
   o.ask=(m,b)=>new Promise(r=>{const d=o.dlg(`<h3>${E(m)}</h3><div class="row"><button class="warn" data-y>${E(b)}</button><button data-n>취소</button></div>`);let y=false;d.querySelector('[data-y]').onclick=()=>{y=true;d.close()};d.querySelector('[data-n]').onclick=()=>d.close();d.addEventListener('close',()=>r(y))});
   o.on=A=>root.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||!root.contains(b))return;const f=A[b.dataset.a];if(f)Promise.resolve().then(()=>f(b.dataset.v,b)).catch(e=>o.say(e.message))});
   o.loop=(f,ms)=>{const go=async()=>{if(o.dead)return;if(o.auth&&!document.hidden){try{await f()}catch(e){}}setTimeout(go,ms*(.85+Math.random()*.3))};go()};
+  /* 사이트 보기: 격리된 창(sandbox)이라 학생 코드가 이 플랫폼에 손대지 못해요 */
+  o.siteHtml=async w=>{const p=w.pack||Site.unpack(await o.pic(w.img)),m={};await Promise.all(Object.entries(p.map||{}).map(async([k,id])=>{try{m[k]=await o.pic(id)}catch(e){}}));return Site.build(p.html,{...m,...p.loc})};
+  o.visit=(L,i,fb)=>{
+    o.$('.vis')?.remove();const v=document.createElement('div');v.className='vis';v.setAttribute('role','dialog');v.setAttribute('aria-label','사이트 보기');root.append(v);let u='',n=0;
+    const shut=()=>{URL.revokeObjectURL(u);removeEventListener('keydown',esc);v.remove()},esc=e=>{if(e.key==='Escape'&&!o.$('dialog'))shut()};addEventListener('keydown',esc);
+    const show=async()=>{const w=L[i],k=++n;v.innerHTML=`<div class="vb"><b>${E(w.title)}</b><span>${E(w.nick||'')}</span><span class="sp"></span>${L.length>1?`<button data-p>이전</button><span>${i+1} / ${L.length}</span><button data-n>다음</button>`:''}${fb&&!w.mine&&w.id?'<button data-f>피드백 쓰기</button>':''}<button data-x class="gold">닫기</button></div><p class="vm">사이트를 여는 중…</p>`;
+      const on=(s,f)=>{const b=v.querySelector(s);if(b)b.onclick=f};on('[data-x]',shut);on('[data-p]',()=>{i=(i+L.length-1)%L.length;show()});on('[data-n]',()=>{i=(i+1)%L.length;show()});on('[data-f]',()=>fb(w.id));v.querySelector('[data-x]').focus();
+      try{const h=await o.siteHtml(w);if(k!==n||!v.isConnected)return;URL.revokeObjectURL(u);u=URL.createObjectURL(new Blob([h],{type:'text/html'}));const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer';f.title=w.title;f.src=u;v.querySelector('.vm').replaceWith(f)}catch(e){if(k===n&&v.isConnected)v.querySelector('.vm').textContent='사이트를 열지 못했어요. '+e.message}};
+    show();
+  };
   o.lab=w=>`<div><h3>${E(w.title)}</h3><p class="m">${E(w.nick)} · ${E(LESSONS[w.lesson]?.[2]||'')}</p></div>${w.tool?`<p><b>도구</b> ${E(w.tool)}</p>`:''}${w.prompt?`<p><b>프롬프트</b> ${E(w.prompt)}</p>`:''}${w.desc?`<p>${E(w.desc)}</p>`:''}<p class="tag y" style="justify-self:start">AI로 생성한 이미지를 바탕으로 편집해 완성</p>`;
   return o;
 }
@@ -79,8 +89,9 @@ function Student(root,raw,opt={}){
       else{el.innerHTML=`<div class="qmid" style="flex:none;padding-top:10px"><h2>${z.ph==='end'?'퀴즈 대회 끝!':'지금까지 순위'}</h2><p style="font-size:22px">${me1?`나는 ${me1.rank}위, ${me1.score.toLocaleString()}점이에요.`:'아직 점수가 없어요.'}</p></div>${qboard(L,me.num,5)}`;qnames(el,L)}}
     const cd=el.querySelector('[data-cd]');if(cd)cd.textContent=Math.max(1,Math.ceil((z.start-now)/1000));const b=el.querySelector('.qbar s');if(b)b.style.width=Math.max(0,Math.min(100,(z.start+z.len-now)/z.len*100))+'%';
   }
+  const shutVis=()=>o.$('.vis [data-x]')?.click();
   function bars(){
-    quizUI();
+    quizUI();if(S?.lock||S?.quiz)shutVis();
     if(!me||!o.$('.top'))return;tint(o.$('.top'),page);
     o.$('.top b').textContent=LESSONS[lessonOf(page)][2];
     root.querySelectorAll('.top [data-a=view]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -96,10 +107,11 @@ function Student(root,raw,opt={}){
     const L=o.$('.lock');if(S?.lock&&!L)root.insertAdjacentHTML('beforeend','<div class="lock" role="alert"><p>선생님을 봐 주세요</p><span>곧 이어서 할 수 있어요. 쓰던 내용은 저장돼 있어요.</span></div>');if(!S?.lock)L?.remove();
   }
   function draw(){
-    const el=o.$('.scr');if(!el)return;el.scrollTop=0;cam?.stop();cam=null;
+    const el=o.$('.scr');if(!el)return;shutVis();el.scrollTop=0;cam?.stop();cam=null;
     if(view==='class'){
       const F=ACT[page]||[],l=lessonOf(page);
-      el.innerHTML=`<div class="cols"><div style="display:grid;gap:10px"><div class="slide"></div>${HELP[l]?`<div class="row"><button class="sm" data-a="help" data-v="${HELP[l]}">막혔을 때 보는 해결표</button></div>`:''}</div><div class="card act"><div class="row"><h2>${E(title(page))}</h2><span class="tag">${E(badge(page))}</span><span class="sp"></span><span class="m sv" role="status"></span></div>${F.length?F.map((f,i)=>field(f,i)).join(''):`<p>${badge(page)==='문제 해결'?'지금 겪는 문제를 표에서 찾아보세요. 그래도 안 되면 손을 들어 주세요.':'이 쪽은 함께 보며 이야기해요. 이해한 정도를 아래 버튼으로 알려 주세요.'}</p>`}${fields(page).length?`<div><button class="sm" data-a="dl" data-v="p${page}">이 활동지 PDF로 받기</button></div>`:''}</div></div>`;
+      el.innerHTML=`<div class="cols"><div style="display:grid;gap:10px"><div class="slide"></div>${HELP[l]?`<div class="row"><button class="sm" data-a="help" data-v="${HELP[l]}">막혔을 때 보는 해결표</button></div>`:''}</div><div class="card act"><div class="row"><h2>${E(title(page))}</h2><span class="tag">${E(badge(page))}</span><span class="sp"></span><span class="m sv" role="status"></span></div>${F.length?F.map((f,i)=>field(f,i)).join(''):`<p>${badge(page)==='문제 해결'?'지금 겪는 문제를 표에서 찾아보세요. 그래도 안 되면 손을 들어 주세요.':'이 쪽은 함께 보며 이야기해요. 이해한 정도를 아래 버튼으로 알려 주세요.'}</p>`}${fields(page).length?`<div><button class="sm" data-a="dl" data-v="p${page}">이 활동지 PDF로 받기</button></div>`:''}</div></div>${page===113?'<section class="card exh"><p class="m">전시회를 불러오는 중…</p></section>':''}`;
+      if(page===113)exhibit(true);
       o.slide(o.$('.slide'),page);o.fill(el);F.forEach((f,i)=>wire(f,i));
     }else if(view==='book'){
       el.innerHTML=`<div class="wb"><div class="card"><div class="row"><h2>내 활동지</h2><span class="tag y">전체 진도율 ${overall(Object.fromEntries(PAGES.map(p=>[p,pct(p,ans[p]||{})])))}%</span><span class="sp"></span><button class="pri" data-a="dl" data-v="all">전체 PDF로 받기</button></div><p class="m">쓴 내용이 있는 활동만 담겨요. 전체로 받으면 작품관에 올린 내 작품도 함께 담겨요.</p></div>${LESSONS.map((l,i)=>{const P=pagesOf(i).filter(p=>fields(p).length);return`<section class="card" style="gap:2px"><div class="row" style="margin-bottom:6px"><h2>${E(l[2])}</h2><span class="sp"></span><button class="sm" data-a="dl" data-v="${i}"${Sheet.filled(ans,i).length?'':' disabled'}>PDF로 받기</button></div>${P.map(p=>{const v=pct(p,ans[p]||{});return`<button class="it" data-a="open" data-v="${p}"${l[0]>(LESSONS[lessonOf(max())][1])?' disabled':''}><u role="img" aria-label="${v}퍼센트 완료"><s style="width:${v}%"></s></u><span>${no(p)}쪽 ${E(title(p))}</span></button>`}).join('')}</section>`}).join('')}</div>`;
@@ -123,6 +135,7 @@ function Student(root,raw,opt={}){
       case'pr':return`<div class="mk pr"><label for="${id}"><b>${L}</b></label><p class="m" style="color:#C9D4F0">위 칸을 채우면 자동으로 이어져요. 여기서 직접 고쳐도 돼요.</p><textarea id="${id}" data-f="${f.id}" data-pr="${i}" rows="5" maxlength="1500" placeholder="위 칸을 채우면 여기에 전체 프롬프트가 만들어져요.">${E(v)}</textarea><div class="row"><button data-a="prcp">전체 프롬프트 복사</button><button data-a="prre" data-v="${i}">위 칸으로 다시 만들기</button></div><p style="font-size:15px">복사한 뒤 Leonardo.ai의 프롬프트 칸에 붙여넣고(Ctrl+V) 생성해요. 이름은 닉네임처럼 지어낸 이름만 써요.</p></div>`;
       case'fs':return`<div class="f"><div class="l">${L}</div><p class="m" style="margin-bottom:8px">이미지와 PDF를 ${PF_MAX}개까지 넣을 수 있어요. PDF는 앞 ${PF_PAGES}쪽이 그림으로 들어가요.</p><div class="row"><label class="up">이미지·PDF 넣기<input type="file" multiple accept="image/*,application/pdf,.pdf" data-fs="${f.id}"></label><button data-a="fsold">올렸던 작품 불러오기</button></div><p class="m fsw" role="status"></p><div class="fsx">${fsList(v||[])}</div></div>`;
       case'pf':return`<div class="f"><div class="l">${L}</div><p class="m">HTML은 내용, CSS는 디자인, JavaScript는 움직임을 맡아요. 예시를 하나 골라 입력칸에 넣고, 대괄호 [ ] 안을 내 이야기로 바꿔요.</p>${PF_EX.map((x,j)=>`<details class="ex"><summary><b>${E(x[0])}</b><span class="m">${E(x[1])}</span></summary><p class="pv" data-ex="${j}"></p></details><div class="row"><button class="sm pri" data-a="pfuse" data-v="${j}">이 예시를 입력칸에 넣기</button><button class="sm" data-a="pfcp" data-v="${j}">예시 복사</button></div>`).join('')}</div><div class="mk pr"><div class="row"><label for="${id}"><b>나만의 프롬프트</b></label><span class="sp"></span><button class="sm" data-a="pfnew">직접 입력하기</button></div><textarea id="${id}" data-f="${f.id}" data-pf rows="14" maxlength="4000" placeholder="예시를 넣거나, ‘직접 입력하기’를 눌러 처음부터 써 보세요.">${E(v)}</textarea><p style="font-size:15px">눌러서 내용 더하기</p><div class="row">${PF_ADD.map((x,j)=>`<button class="sm" data-a="pfadd" data-v="${j}">+ ${E(x[0])}</button>`).join('')}</div><p class="pfw" role="status" style="font-size:15px"></p><button data-a="pfcopy" class="gold">내 프롬프트 복사하기</button></div>`;
+      case'st':return`<div class="stx">${siteForm()}</div>`;
       case'mk':return`<div class="mk" data-mk="${i}"><b>${L}</b><p></p><button data-a="mk" data-v="${i}">복사하기</button></div>`;
       case'cr':{const t=carry(f);return`<div class="mk"><b>${L}</b><p>${t?E(t):f.p+'쪽을 먼저 채우면 여기에 나타나요.'}</p>${t?`<button data-a="cp" data-v="${E(t)}">복사하기</button>`:`<button data-a="open" data-v="${f.p}">${f.p}쪽 채우러 가기</button>`}</div>`}
       case'cp':return f.o.map(x=>`<div class="cpi"><b>${E(x[0])}</b><p>${E(x[1])}</p>${x[2]?`<p class="m">${E(x[2])}</p>`:''}<div class="row">${f.pre&&ans[40]?.dna?`<button class="sm pri" data-a="cp" data-v="${E(onlyDna(ans[40].dna)+', '+x[1])}">내 DNA와 합쳐서 복사</button>`:''}<button class="sm" data-a="cp" data-v="${E(x[1])}">${x[2]?'한국어 복사':'복사'}</button>${x[2]?`<button class="sm" data-a="cp" data-v="${E(x[2])}">영어 복사</button>`:''}</div></div>`).join('');
@@ -158,11 +171,51 @@ function Student(root,raw,opt={}){
   async function fsOld(){
     const have=new Set((ans[112]?.f||[]).map(x=>x.i)),L=[];
     for(const p of ORDER)if(p!==112)for(const f of ACT[p]||[]){const i=f.t==='im'&&ans[p]?.[f.id];if(i&&!have.has(i)){have.add(i);L.push({i,n:(p===44?'포즈 '+f.l:f.l).slice(0,60),w:LESSONS[lessonOf(p)][2]})}}
-    for(const w of (await o.api('gallery',{},3)).works)if(w.mine&&!have.has(w.img)){have.add(w.img);L.push({i:w.img,n:w.title,w:'작품관'})}
+    for(const w of (await o.api('gallery',{},3)).works)if(w.mine&&!isSite(w)&&!have.has(w.img)){have.add(w.img);L.push({i:w.img,n:w.title,w:'작품관'})}
     if(!L.length)return o.say('불러올 이미지가 없어요. 이미지·PDF 넣기로 파일을 골라 주세요.');
     const d=o.dlg(`<h2>올렸던 작품 불러오기</h2><p class="m">포트폴리오에 넣을 작품을 골라요.</p><div class="ths pk">${L.map((x,i)=>`<label><img data-i="t:${E(x.i)}" alt=""><span><input type="checkbox" value="${i}"> ${E(x.n)}</span><span class="m">${E(x.w)}</span></label>`).join('')}</div><p class="er2" role="alert"></p><div class="row"><button class="pri" data-y>고른 작품 넣기</button><button data-n>닫기</button></div>`);
     d.querySelector('[data-n]').onclick=()=>d.close();d.querySelector('[data-y]').onclick=()=>{const S=[...d.querySelectorAll('input:checked')].map(c=>L[c.value]),left=PF_MAX-(ans[112]?.f||[]).length,e=d.querySelector('.er2');if(!S.length)return e.textContent='작품을 하나 이상 골라 주세요.';if(S.length>left)return e.textContent=`${left}개까지 더 넣을 수 있어요.`;fsAdd(S.map(({i,n})=>({i,n})));d.close()};
   }
+  /* 온라인 전시회 */
+  let SD={html:'',map:{},loc:{},css:{},need:[],title:null,desc:null},exS='';
+  const mySite=()=>G?.works.find(w=>w.mine&&isSite(w));
+  const siteMiss=()=>{const have=new Set([...Object.keys(SD.map),...Object.keys(SD.loc)]);return Site.refs(SD.html).filter(k=>!have.has(k))};
+  function siteForm(){
+    const w=mySite(),m=SD.html?siteMiss():[],n=Object.keys(SD.map).length+Object.keys(SD.loc).length;
+    return`<div class="f"><div class="l">1. 사이트 파일 넣기</div><p class="m" style="margin-bottom:8px">index.html 파일을 고르거나, AI가 준 코드를 통째로 붙여 넣어요.</p><div class="row"><label class="up">HTML 파일 고르기<input type="file" multiple accept=".html,.htm,.txt,.css,.js,image/*" data-site></label><button data-a="sitepaste">코드 붙여 넣기</button></div><p class="m stm" role="status"></p></div>${SD.html?`<div class="why ${m.length||SD.need.length?'b':'g'}">${SD.need.length?`함께 넣어야 하는 파일이 있어요: ${E(SD.need.join(', '))}<br>`:''}${m.length?`그림 ${m.length}개를 찾지 못했어요: ${E(m.join(', '))}<br>107-1쪽에서 받은 이미지나 images 폴더의 파일을 ‘HTML 파일 고르기’로 더 넣어 주세요.`:SD.need.length?'':`사이트를 읽었어요. 연결된 그림 ${n}개.`}</div><div><button class="pri" data-a="siteprev">미리보기</button></div><div class="f"><label for="stt">2. 사이트 제목</label><input id="stt" data-st="title" maxlength="40" placeholder="예) 별을 모으는 나나의 전시관" value="${E(SD.title??w?.title??'')}"></div><div class="f"><label for="std">한 줄 소개</label><input id="std" data-st="desc" maxlength="200" placeholder="예) 여섯 번의 창작 이야기를 담았어요" value="${E(SD.desc??w?.desc??'')}"></div><label class="row" style="flex-wrap:nowrap;align-items:start"><input type="checkbox" class="stc"><span>실명·얼굴·연락처와 유명 캐릭터가 없고, AI로 만들었다고 밝혔어요.</span></label><p class="er2" role="alert"></p><div><button class="pri" data-a="siteup">${w?'새 사이트로 바꿔 올리기':'온라인 전시회에 올리기'}</button></div>`:''}${w?`<div class="mk"><b>${E(w.title)}</b><p>${w.shown?'우리 반 전시회에 전시 중이에요.':'올렸어요. 선생님이 확인하면 친구들에게 보여요.'}</p><div class="row"><button data-a="visit" data-v="${E(w.id)}">내 사이트 보기</button><button data-a="rm" data-v="${E(w.id)}">내리기</button></div></div>`:''}`;
+  }
+  const siteDraw=()=>{const e=o.$('.stx');if(e)e.innerHTML=siteForm()};
+  function siteSet(html){
+    html=Site.tidy(html);if(!Site.ok(html))throw new Error('HTML 코드가 아니에요. AI가 준 코드 전체를 넣어 주세요.');
+    const r=Site.inline(html,SD.css),l=Site.lift(r.h);SD.src=html;SD.html=l.h;SD.need=r.need;SD.loc={...SD.loc,...l.loc};
+    const F=ans[112]?.f||[],N=pfNames(F),R=new Set(Site.refs(SD.html));SD.map={};N.forEach((n,i)=>{const k=Site.key(n);if(R.has(k)&&!SD.loc[k])SD.map[k]=F[i].i});
+  }
+  async function siteFiles(L){
+    const say=t=>{const e=o.$('.stm');if(e)e.textContent=t};say('파일을 읽는 중…');
+    try{
+      const H=L.filter(f=>/\.(html?|txt)$/i.test(f.name)),h=H.find(f=>/^index\./i.test(f.name))||H[0];if(!h&&!SD.html&&!L.some(f=>/\.(css|js)$/i.test(f.name)||Site.IMG.test(f.name)))throw new Error('HTML 파일을 골라 주세요.');
+      if(h){if(h.size>30e6)throw new Error('HTML 파일이 너무 커요.');SD.loc={};SD.css={}}
+      for(const f of L){if(/\.(css|js)$/i.test(f.name))SD.css[Site.key(f.name)]=await Site.text(f);else if(Site.IMG.test(f.name))SD.loc[Site.key(f.name)]=await Site.small(await Site.url(f))}
+      const src=h?await Site.text(h):SD.src;if(src)siteSet(src);siteDraw();if(!src)o.$('.stm').textContent='이제 index.html 파일도 골라 주세요.';
+    }catch(e){say(e.message)}
+  }
+  async function siteUp(b){
+    const er=m=>{o.$('.stx .er2').textContent=m},t=o.$('#stt').value.trim(),dsc=o.$('#std').value.trim();if(!t)return er('사이트 제목을 적어 주세요.');if(!o.$('.stc').checked)return er('확인 칸에 표시해 주세요.');
+    b.disabled=true;b.textContent='올리는 중…';
+    try{
+      const R=Site.refs(SD.html),map={};for(const k of R){if(SD.map[k])map[k]=SD.map[k];else if(SD.loc[k]){const u=await Site.small(SD.loc[k]),id=await o.api('upload',{data:u},3);o.imgs[id]=Promise.resolve(u);map[k]=id;delete SD.loc[k];SD.map[k]=id}}
+      const first=Object.values(map)[0],data=Site.pack({html:SD.html,map}),th=await Site.card(t,first?await o.pic(first).catch(()=>''):'');
+      const w=mySite(),r=await o.api('putSite',{data,th,w:{id:w?.id||A().s?.id,title:t,desc:dsc,tool:SITE_TOOL}},3);
+      (ans[113]=ans[113]||{}).s={id:r.id,img:r.img,t};touch(113);SD={html:'',map:{},loc:{},css:{},need:[],title:null,desc:null};o.say('올렸어요. 선생님이 확인하면 전시돼요.');await exhibit(true);siteDraw();
+    }catch(e){if(b.isConnected){er(e.message);b.disabled=false;b.textContent='온라인 전시회에 올리기'}else o.say(e.message)}
+  }
+  async function exhibit(force){
+    let g;try{g=await o.api('gallery',{},3)}catch(e){const x=o.$('.exh');if(x&&force)x.innerHTML=`<p>${E(e.message)}</p>`;return}
+    if(!me||view!=='class'||page!==113)return;const st0=JSON.stringify(mySite()||0);G=g;const x=o.$('.exh'),L=G.works.filter(w=>isSite(w)&&w.shown),k=JSON.stringify([L,G.sent.map(s=>s.work),G.got]);
+    if(st0!==JSON.stringify(mySite()||0)&&!SD.html)siteDraw();if(!x||!force&&k===exS)return;exS=k;const mine=mySite(),got=mine?G.got.filter(f=>f.title===mine.title):[];
+    x.innerHTML=`<div class="row"><h2>우리 반 온라인 전시회</h2><span class="tag y">${L.length}곳 전시 중</span><span class="sp"></span>${L.length?'<button class="pri" data-a="visit" data-v="">처음부터 둘러보기</button>':''}</div>${got.length?`<div><h3>내 사이트가 받은 피드백</h3>${got.map(f=>`<div class="an"><p><b>${E(f.nick)}</b>${f.a?'\n좋아요: '+E(f.a):''}${f.b?'\n궁금해요: '+E(f.b):''}${f.c?'\n제안해요: '+E(f.c):''}</p></div>`).join('')}</div>`:''}${L.length?`<div class="gal">${L.map(w=>`<article class="wk"><button class="im" data-a="visit" data-v="${E(w.id)}" aria-label="${E(w.title)} 사이트 보기"><img data-i="t:${E(w.img)}" alt=""></button><div class="tx"><h3>${E(w.title)}</h3><p class="m">${E(w.nick)}${w.desc?' · '+E(w.desc):''}</p><div class="row"><button class="sm" data-a="visit" data-v="${E(w.id)}">사이트 보기</button>${w.mine?'<span class="tag">내 사이트</span>':G.sent.some(s=>s.work===w.id)?'<span class="tag y">피드백 보냄</span>':`<button class="sm" data-a="see" data-v="${E(w.id)}">피드백 쓰기</button>`}</div></div></article>`).join('')}</div>`:'<p>아직 전시된 사이트가 없어요. 사이트를 올리고 선생님이 확인하면 여기에 걸려요.</p>'}`;o.fill(x);
+  }
+  const visit=v=>{o.$('dialog')?.close();const S=G.works.filter(isSite),L=S.filter(w=>w.shown),w=S.find(x=>x.id===v),A1=w&&!w.shown?[w]:L;o.visit(A1,Math.max(0,A1.indexOf(w)),id=>see(id))};
   const fsBlob=async x=>(await fetch(await o.pic(x.i))).blob();
   const pfSet=(t,top)=>{const e=o.$('[data-pf]');if(!e)return;t=t.slice(0,4000);A().p=t;e.value=t;derive();touch(page);e.focus();if(top)e.setSelectionRange(0,0);e.scrollTop=top?0:e.scrollHeight;e.scrollIntoView({block:'center'})};
   const pfOk=async()=>!String(A().p||'').trim()||await o.ask('지금 입력칸에 쓴 내용을 지우고 새로 넣을까요?','새로 넣기');
@@ -209,9 +262,10 @@ function Student(root,raw,opt={}){
   }
   root.addEventListener('input',e=>{const t=e.target,d=t.dataset,v=ans[page]||{};
     if(d.rgb!==undefined)return derive();
+    if(d.st){SD[d.st]=t.value;return}
     if(d.fn!==undefined){if(!v.f?.[d.fn])return;v.f[d.fn].n=t.value.trim()||'작품 '+(+d.fn+1)}else if(d.f){v[d.f]=t.value;if(d.pr)v.dnaM=!!t.value.trim()}else if(d.t)(v[d.t]=v[d.t]||{})[d.rc]=t.value;else if(d.co)v[d.co]=t.value;else if(d.c){const s=new Set(v[d.c]||[]);t.checked?s.add(+d.j):s.delete(+d.j);v[d.c]=[...s].sort()}else return;
     ans[page]=v;derive();touch(page)});
-  root.addEventListener('change',o.guard(async e=>{const t=e.target,d=t.dataset;if(d.fs){const L=[...t.files];t.value='';return L.length&&fsUp(L)}if(!d.im||!t.files[0])return;const p=page,box=t.closest('.pic');sv('이미지 올리는 중…');const data=await shrink(t.files[0]);t.value='';const id=await o.api('upload',{data},3);o.imgs[id]=Promise.resolve(data);(ans[p]=ans[p]||{})[d.im]=id;touch(p);if(p===page&&box.isConnected){[...box.childNodes].forEach(n=>n!==t&&n.remove());const i=new Image;i.src=data;i.alt='올린 이미지';box.prepend(i)}}));
+  root.addEventListener('change',o.guard(async e=>{const t=e.target,d=t.dataset;if(d.site!==undefined){const L=[...t.files];t.value='';return L.length&&siteFiles(L)}if(d.fs){const L=[...t.files];t.value='';return L.length&&fsUp(L)}if(!d.im||!t.files[0])return;const p=page,box=t.closest('.pic');sv('이미지 올리는 중…');const data=await shrink(t.files[0]);t.value='';const id=await o.api('upload',{data},3);o.imgs[id]=Promise.resolve(data);(ans[p]=ans[p]||{})[d.im]=id;touch(p);if(p===page&&box.isConnected){[...box.childNodes].forEach(n=>n!==t&&n.remove());const i=new Image;i.src=data;i.alt='올린 이미지';box.prepend(i)}}));
   function go(p){p=Math.max(1,Math.min(LAST,p));page=p;mood='';view='class';draw();ping()}
   let pt;const ping=()=>{clearTimeout(pt);pt=setTimeout(()=>tick().catch(()=>{}),300)};
   async function tick(first){
@@ -236,9 +290,9 @@ function Student(root,raw,opt={}){
   }
   function see(id){
     const w=G.works.find(x=>x.id===id),s=G.sent.find(x=>x.work===id)||{};
-    const d=o.dlg(`<img class="w" data-i="${E(w.img)}" alt="${E(w.title)}">${o.lab(w)}${w.mine?`<div class="row"><button data-a="work" data-v="${E(id)}">고치기</button><button class="warn" data-a="rm" data-v="${E(id)}">지우기</button><button data-x>닫기</button></div>`:`<form style="display:grid;gap:10px"><h3>${E(w.nick)}에게 피드백 카드</h3><label>좋아요<textarea name="a" rows="2" maxlength="300" placeholder="예) 프롬프트의 ‘역광’ 표현 덕분에 분위기가 살아요">${E(s.a)}</textarea></label><label>궁금해요<textarea name="b" rows="2" maxlength="300" placeholder="예) 배경 색은 왜 보라색으로 골랐나요?">${E(s.b)}</textarea></label><label>제안해요<textarea name="c" rows="2" maxlength="300" placeholder="예) 제목을 조금 더 크게 하면 어떨까요?">${E(s.c)}</textarea></label><p class="er2" role="alert"></p><div class="row"><button class="pri">보내기</button><button type="button" data-x>닫기</button></div></form>`}`);
+    const d=o.dlg(`<img class="w" data-i="${isSite(w)?'t:':''}${E(w.img)}" alt="${E(w.title)}">${isSite(w)?`<div><button class="pri" data-a="visit" data-v="${E(id)}">사이트 보기</button></div>`:''}${o.lab(w)}${w.mine?`<div class="row">${isSite(w)?'<button data-a="open" data-v="113">고치기</button>':`<button data-a="work" data-v="${E(id)}">고치기</button>`}<button class="warn" data-a="rm" data-v="${E(id)}">지우기</button><button data-x>닫기</button></div>`:`<form style="display:grid;gap:10px"><h3>${E(w.nick)}에게 피드백 카드</h3><label>좋아요<textarea name="a" rows="2" maxlength="300" placeholder="예) 프롬프트의 ‘역광’ 표현 덕분에 분위기가 살아요">${E(s.a)}</textarea></label><label>궁금해요<textarea name="b" rows="2" maxlength="300" placeholder="예) 배경 색은 왜 보라색으로 골랐나요?">${E(s.b)}</textarea></label><label>제안해요<textarea name="c" rows="2" maxlength="300" placeholder="예) 제목을 조금 더 크게 하면 어떨까요?">${E(s.c)}</textarea></label><p class="er2" role="alert"></p><div class="row"><button class="pri">보내기</button><button type="button" data-x>닫기</button></div></form>`}`);
     d.querySelector('[data-x]').onclick=()=>d.close();
-    const f=d.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.pri');b.disabled=true;try{await o.api('feedback',{work:id,...Object.fromEntries(new FormData(f))});d.close();o.say('피드백을 보냈어요.');gallery()}catch(x){d.querySelector('.er2').textContent=x.message;b.disabled=false}};
+    const f=d.querySelector('form');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.pri');b.disabled=true;try{await o.api('feedback',{work:id,...Object.fromEntries(new FormData(f))});d.close();o.say('피드백을 보냈어요.');view==='gal'?gallery():exhibit(true)}catch(x){d.querySelector('.er2').textContent=x.message;b.disabled=false}};
   }
   async function dl(v,b){
     const one=v[0]==='p',l=v==='all'||one?null:+v,pages=one?[+v.slice(1)]:Sheet.filled(ans,l);
@@ -249,21 +303,23 @@ function Student(root,raw,opt={}){
     finally{b.disabled=false;b.textContent=t}
   }
   let tmr=0;
-  o.on({other:()=>{cls0=null;join('',{cls:''})},view:v=>{view=v;draw()},open:v=>{page=+v;view='class';draw();ping()},go:v=>go(near(page,+v)),back:()=>go(S.page),
+  o.on({other:()=>{cls0=null;join('',{cls:''})},view:v=>{view=v;draw()},open:v=>{o.$('dialog')?.close();page=+v;view='class';draw();ping()},go:v=>go(near(page,+v)),back:()=>go(S.page),
     out:async()=>{if(Object.keys(dirty).length&&!await o.ask('아직 저장되지 않은 내용이 있어요. 그래도 나갈까요?','나가기'))return;LS.set(key+'_d',null);dirty={};o.logout()},
     mood:v=>{mood=mood===v?'':v;bars();ping()},
     hand:()=>{if(hand){hand='';bars();return ping()}const d=o.dlg('<h2>무엇을 도와줄까요?</h2><form style="display:grid;gap:10px"><label>한 줄로 적으면 선생님이 더 빨리 도와줄 수 있어요<input name="t" maxlength="80" placeholder="예) 생성 버튼이 안 눌려요"></label><div class="row"><button class="pri">손들기</button><button type="button" data-x>취소</button></div></form>');d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();hand=e.target.t.value.trim()||'도와주세요';handAt=o.now();d.close();bars();ping()}},
     pick:(v,b)=>{const a=A();a[b.dataset.k]=a[b.dataset.k]===v?'':v;b.parentNode.querySelectorAll('button').forEach(z=>{const y=z.dataset.v===a[b.dataset.k];z.classList.toggle('on',y);z.setAttribute('aria-pressed',y)});if(b.dataset.k==='cam')cam?.set(v);touch(page)},
     wipe:v=>{const c=o.$(`[data-sk="${v}"]`);c.getContext('2d').clearRect(0,0,c.width,c.height);A()[v]='';touch(page)},
+    visit,siteup:(v,b)=>siteUp(b),siteprev:()=>o.visit([{title:SD.title||'미리보기',nick:'미리보기',pack:{html:SD.html,map:SD.map,loc:SD.loc}}],0),
+    sitepaste:()=>{const d=o.dlg('<h2>코드 붙여 넣기</h2><form style="display:grid;gap:10px"><label>AI가 준 코드를 처음부터 끝까지 복사해서 붙여 넣어요(Ctrl+V)<textarea name="t" rows="12" spellcheck="false" style="font-family:monospace;font-size:14px"></textarea></label><p class="er2" role="alert"></p><div class="row"><button class="pri">이 코드 넣기</button><button type="button" data-x>취소</button></div></form>');d.querySelector('[data-x]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();try{SD.loc={};SD.css={};siteSet(e.target.t.value);d.close();siteDraw()}catch(x){d.querySelector('.er2').textContent=x.message}}},
     fsold:()=>fsOld(),fsrm:v=>{A().f=(A().f||[]).filter((_,i)=>i!=v);touch(page);fsDraw()},fsget:async v=>{Sheet.save(await fsBlob(A().f[v]),pfNames(A().f)[v])},
     fszip:async(v,b)=>{const t=b.textContent;b.disabled=true;b.textContent='묶는 중…';try{const L=[],N=pfNames(A().f);for(const [k,x] of A().f.entries())L.push(['images/'+N[k],await fsBlob(x)]);Sheet.save(await Sheet.zip(L),Sheet.clean(`포트폴리오_${me.nick}`)+'.zip')}finally{b.disabled=false;b.textContent=t}},
     pfuse:async v=>{if(await pfOk())pfSet(pfFill(PF_EX[v][2],pfx()),true)},pfcp:v=>o.copy(pfFill(PF_EX[v][2],pfx())),pfnew:async()=>{if(await pfOk())pfSet('')},pfadd:v=>{const t=String(A().p||''),I=/^- \[?images\/.*(?:\n- \[?images\/.*)*/m;if(v==0&&I.test(t)&&pfx().files.length)return pfSet(t.replace(I,()=>pfList(pfx().files)));pfSet((String(A().p||'').trimEnd()+'\n\n'+pfFill(PF_ADD[v][1],pfx())).trimStart())},pfcopy:()=>o.copy(A().p||''),
     dl,prcp:()=>o.copy(A().dna||''),prre:()=>{A().dnaM=false;derive();touch(page)},qpick:v=>qpick(+v),mk:(v,b)=>o.copy(b.parentNode.querySelector('p').textContent),cp:v=>o.copy(v),
     help:v=>{const d=o.dlg('<div class="slide"></div><div><button data-x>닫기</button></div>');d.style.width='min(1100px,calc(100vw - 24px))';o.slide(d.querySelector('.slide'),+v);d.querySelector('[data-x]').onclick=()=>d.close()},
-    work:v=>work(v||''),see,rm:async v=>{if(await o.ask('이 작품을 지울까요? 되돌릴 수 없어요.','지우기')){await o.api('delWork',{id:v});gallery()}},
+    work:v=>work(v||''),see,rm:async v=>{if(await o.ask('이 작품을 지울까요? 되돌릴 수 없어요.','지우기')){const st=isSite(G?.works.find(w=>w.id===v));await o.api('delWork',{id:v});if(st&&ans[113]){delete ans[113].s;touch(113)}if(view==='gal')gallery();else{await exhibit(true);siteDraw()}}},
     tm:(v,b)=>{if(tmr){tmr=0;b.textContent='시작';o.$('[data-tm]').textContent='1:00'}else{tmr=Date.now()+60000;b.textContent='멈추기'}}});
   setInterval(()=>{if(me&&S?.quiz)quizUI();const e=o.$('.top .tim');if(!e)return;const T=S?.timer;e.hidden=!T;if(T){const r=T.end-o.now();e.textContent=r>0?'남은 시간 '+mmss(r):'시간이 끝났어요'}const m=o.$('[data-tm]');if(m&&tmr){m.textContent=mmss(tmr-Date.now());if(Date.now()>tmr){tmr=0;m.textContent='1분 끝!';m.nextElementSibling.textContent='다시 시작'}}},250);
-  o.loop(tick,500);
+  o.loop(tick,500);o.loop(async()=>{if(me&&S&&view==='class'&&page===113&&!o.$('.vis'))await exhibit()},7000);
   const saved=LS.get(key),h=(location.hash.match(/^#(\d{6})$/)||[])[1];
   if(saved&&(!h||h===saved.cls)){root.innerHTML='<p style="padding:24px">이어서 들어가는 중…</p>';raw('join',{cls:saved.cls,nick:saved.nick}).then(enter).catch(e=>e.message==='TAKEN'?taken(saved):join(e.message,saved))}else join();
   return o;
@@ -334,6 +390,7 @@ function Teacher(root,raw,opt={}){
       else if(f.t==='ck')b=f.o.map((x,i)=>bar(x,V.filter(v=>v[1].includes(i)).length)).join('');
       else if(f.t==='tx'||f.t==='pr'||f.t==='pf'||f.t==='qz'||f.t==='qr')b=V.map(v=>`<div class="an"><p>${nm(v[0])}${E(v[1])}</p>${f.t==='tx'||f.t==='pr'||f.t==='pf'?`<button class="sm${S.spot===v[1].slice(0,300)?' on':''}" data-a="spot" data-v="${E(v[1].slice(0,300))}">함께 보기</button>`:''}</div>`).join('');
       else if(f.t==='im'||f.t==='sk')b=V.length?`<div class="ths">${V.map(v=>`<figure><button style="padding:0;width:100%;height:auto" data-a="zoom" data-v="${E(v[1])}" aria-label="크게 보기"><img data-i="t:${E(v[1])}" alt=""></button>${nm(v[0])}</figure>`).join('')}</div>`:'';
+      else if(f.t==='st')b=(V.length?`<div class="row" style="margin-bottom:8px"><button class="pri sm" data-a="tvisit" data-v="">올린 사이트 차례로 크게 보기</button><button class="sm" data-a="tab" data-v="work">작품 탭에서 전시하기</button></div>`:'')+V.map(v=>`<div class="an"><p>${nm(v[0])}${E(v[1].t)}</p><button class="sm" data-a="tvisit" data-v="${E(v[1].img)}">사이트 보기</button></div>`).join('');
       else if(f.t==='fs')b=V.filter(v=>v[1].length).map(v=>`<div style="margin-bottom:12px"><p>${nm(v[0])}<span class="m">${v[1].length}개</span></p><div class="ths">${v[1].map(x=>`<figure><button style="padding:0;width:100%;height:auto" data-a="zoom" data-v="${E(x.i)}" aria-label="${E(x.n)} 크게 보기"><img data-i="t:${E(x.i)}" alt=""></button>${E(x.n)}</figure>`).join('')}</div></div>`).join('');
       else if(f.t==='co')b=`<div class="row">${V.map(v=>`<span title="${E(who(v[0].num))}" style="width:40px;height:40px;border-radius:6px;border:1px solid var(--line);background:${/^#[0-9a-f]{6}$/i.test(v[1])?v[1]:'none'}"></span>`).join('')}</div>`;
       else if(f.t==='tb')b=V.length?`<div class="scx"><table><tr><th>학생</th>${f.rows.flatMap(r=>f.cols.map(c=>`<th>${E(r)}<br>${E(c)}</th>`)).join('')}</tr>${V.map(v=>`<tr><td>${names?E(who(v[0].num)):'·'}</td>${f.rows.flatMap((r,y)=>f.cols.map((c,x)=>`<td>${E(v[1][y+'_'+x])}</td>`)).join('')}</tr>`).join('')}</table></div>`:'';
@@ -341,7 +398,7 @@ function Teacher(root,raw,opt={}){
   }
   function works(){
     const w=W.works,n=w.filter(x=>!x.shown);
-    return`<div class="row" style="margin-bottom:10px"><b>작품 ${w.length}점</b><span class="m">확인 전 ${n.length}점</span><span class="sp"></span>${n.length?'<button class="sm" data-a="allshow">모두 전시하기</button>':''}<button class="sm" data-a="tab" data-v="work">새로고침</button></div>${w.length?`<div class="gal" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${w.map(x=>`<article class="wk" style="background:var(--soft)"><button class="im" data-a="tsee" data-v="${E(x.id)}" aria-label="${E(x.title)} 자세히 보기"><img data-i="t:${E(x.img)}" alt=""></button><div class="tx"><h3>${E(x.title)}</h3><p class="m">${E(x.nick)}</p><button class="sm${x.shown?' on':''}" data-a="show" data-v="${E(x.id)}">${x.shown?'전시 중 (내리기)':'전시하기'}</button></div></article>`).join('')}</div>`:'<p class="m">학생이 작품을 올리면 여기에 모여요. 확인한 작품만 반 전체에 전시돼요.</p>'}${W.fb.length?`<h3 style="margin-top:18px">주고받은 피드백 ${W.fb.length}장</h3>${W.fb.map(f=>`<div class="an"><p><b>${E(f.d.nick)} → ${E(f.d.to)} ‘${E(f.d.title)}’</b>${f.d.a?'\n좋아요: '+E(f.d.a):''}${f.d.b?'\n궁금해요: '+E(f.d.b):''}${f.d.c?'\n제안해요: '+E(f.d.c):''}</p><button class="sm" data-a="delfb" data-v="${E(f.id)}">삭제</button></div>`).join('')}`:''}`;
+    return`<div class="row" style="margin-bottom:10px"><b>작품 ${w.length}점</b><span class="m">확인 전 ${n.length}점</span><span class="sp"></span>${n.length?'<button class="sm" data-a="allshow">모두 전시하기</button>':''}<button class="sm" data-a="tab" data-v="work">새로고침</button></div>${w.length?`<div class="gal" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${w.map(x=>`<article class="wk" style="background:var(--soft)"><button class="im" data-a="tsee" data-v="${E(x.id)}" aria-label="${E(x.title)} 자세히 보기"><img data-i="t:${E(x.img)}" alt=""></button><div class="tx"><h3>${E(x.title)}</h3><p class="m">${E(x.nick)}${isSite(x)?' · 웹사이트':''}</p><button class="sm${x.shown?' on':''}" data-a="show" data-v="${E(x.id)}">${x.shown?'전시 중 (내리기)':'전시하기'}</button></div></article>`).join('')}</div>`:'<p class="m">학생이 작품을 올리면 여기에 모여요. 확인한 작품만 반 전체에 전시돼요.</p>'}${W.fb.length?`<h3 style="margin-top:18px">주고받은 피드백 ${W.fb.length}장</h3>${W.fb.map(f=>`<div class="an"><p><b>${E(f.d.nick)} → ${E(f.d.to)} ‘${E(f.d.title)}’</b>${f.d.a?'\n좋아요: '+E(f.d.a):''}${f.d.b?'\n궁금해요: '+E(f.d.b):''}${f.d.c?'\n제안해요: '+E(f.d.c):''}</p><button class="sm" data-a="delfb" data-v="${E(f.id)}">삭제</button></div>`).join('')}`:''}`;
   }
   const lp=(n,i)=>{let t=0,c=0;for(const p of pagesOf(i))if(fields(p).length){c++;t+=matrix[n]?.[p]||0}return Math.round(t/c)};
   const short=['준비','1차시','2차시','3차시','4차시','5차시','6차시'];
@@ -414,12 +471,13 @@ dls:(v,b)=>one(v,b,null),dlone:(v,b)=>one(v,b,part()),dlall:(v,b)=>all(b,false),
     gate:async()=>{await o.api('tgate',{cls,open:!L.open});await poll();o.say(L.open?'새 닉네임으로 들어올 수 있어요.':'새 닉네임은 막고, 있던 학생만 들어올 수 있어요.')},
     drop:async v=>{if(await o.ask('‘'+who(v)+'’ 학생의 기록과 작품을 모두 지울까요? 되돌릴 수 없어요.','삭제')){await o.api('tdrop',{cls,num:v});o.say('삭제했어요.');await poll()}},
     show:async v=>{const w=W.works.find(x=>x.id===v);await o.api('tshow',{cls,ids:[v],on:!w.shown});await openTab('work')},allshow:async()=>{await o.api('tshow',{cls,ids:W.works.filter(w=>!w.shown).map(w=>w.id),on:true});await openTab('work')},
-    tsee:v=>{const w=W.works.find(x=>x.id===v);o.dlg(`<img class="w" data-i="${E(w.img)}" alt="${E(w.title)}">${o.lab(w)}<div class="row"><button class="warn" data-a="delw" data-v="${E(v)}">작품 삭제</button><button data-a="x">닫기</button></div>`)},
+    tvisit:v=>{const L1=(L?.ans||[]).filter(a=>a.v.s).map(a=>({title:a.v.s.t,nick:names?who(a.num):'',img:a.v.s.img}));o.visit(L1,Math.max(0,L1.findIndex(x=>x.img===v)))},tsite:v=>{o.$('dialog')?.close();o.visit([W.works.find(x=>x.id===v)],0)},
+    tsee:v=>{const w=W.works.find(x=>x.id===v);o.dlg(`<img class="w" data-i="${isSite(w)?'t:':''}${E(w.img)}" alt="${E(w.title)}">${isSite(w)?`<div><button class="pri" data-a="tsite" data-v="${E(v)}">사이트 열어 확인하기</button></div>`:''}${o.lab(w)}<div class="row"><button class="warn" data-a="delw" data-v="${E(v)}">작품 삭제</button><button data-a="x">닫기</button></div>`)},
     delw:async v=>{if(await o.ask('이 작품을 지울까요? 되돌릴 수 없어요.','삭제')){await o.api('tdel',{table:'작품',id:v});await openTab('work')}},delfb:async v=>{if(await o.ask('이 피드백을 지울까요?','삭제')){await o.api('tdel',{table:'피드백',id:v});await openTab('work')}},
     copyp:()=>o.copy([['닉네임','전체',...short],...L.students.map(s=>[s.nick,overall(matrix[s.num]),...short.map((_,i)=>lp(s.num,i))])].map(r=>r.join('\t')).join('\n')),
     link:()=>{const u=ub()+'#'+cls;o.dlg(`<h2>${E(cname())} 접속 안내</h2><p style="font-size:64px;font-weight:700;line-height:1">${E(cls)}</p>${u?`${qr(u)}<p style="overflow-wrap:anywhere">${E(u)}</p><div class="row"><button class="pri" data-a="cpu" data-v="${E(u)}">주소 복사</button><button data-a="x">닫기</button></div>`:'<p>실제 수업용으로 설치하면 여기에 학생 접속 주소와 QR 코드가 나와요.</p><div><button data-a="x">닫기</button></div>'}`)},cpu:v=>o.copy(v)};
   o.on(A);
-  document.addEventListener('keydown',e=>{if(!cls||!o.$('.slide')||o.$('dialog')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!(big||root.contains(e.target)||e.target===document.body))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(near(page,1));else if(e.key==='ArrowLeft'||e.key==='PageUp')go(near(page,-1));else if(e.key==='Escape'&&big){big=false;paint()}else return;e.preventDefault()});
+  document.addEventListener('keydown',e=>{if(!cls||!o.$('.slide')||o.$('dialog')||o.$('.vis')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!(big||root.contains(e.target)||e.target===document.body))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(near(page,1));else if(e.key==='ArrowLeft'||e.key==='PageUp')go(near(page,-1));else if(e.key==='Escape'&&big){big=false;paint()}else return;e.preventDefault()});
   setInterval(()=>{root.querySelectorAll('.top .tim,.present .tim').forEach(e=>{const T=S?.timer;e.hidden=!T;if(T){const r=T.end-o.now();e.textContent=r>0?mmss(r):'시간 끝'}})},250);
   o.loop(poll,600);
   root.innerHTML='<p style="padding:24px">확인하는 중…</p>';raw('tclasses').then(enter).catch(e=>login(e.message==='LOGIN'?'':e.message));

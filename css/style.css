@@ -91,3 +91,6 @@ dialog{border:0;border-radius:14px;padding:20px;width:min(720px,calc(100vw - 24p
 .ex{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}.ex summary{cursor:pointer;padding:6px 0}.ex summary b{margin-right:8px}.pv{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;max-height:260px;overflow:auto;margin-bottom:8px}
 .mk button.gold{background:#F2B84B;font-size:17px}
 .ths img{border:1px solid var(--line)}
+.stx{display:grid;gap:14px}.exh{max-width:1500px;margin:16px auto 0}.exh .wk{background:var(--soft)}.exh .gal{margin:0;width:100%}
+.vis{position:fixed;inset:0;z-index:18;background:#0B1430;display:flex;flex-direction:column}.vis iframe{flex:1;border:0;width:100%;background:#fff}.vb{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:8px 14px;color:#fff}.vb b{font-size:17px}.vb button{background:#ffffff26;color:#fff}.vb button.gold{background:#F2B84B;color:#14234B}.vm{color:#fff;margin:auto;padding:20px}
+.exh .wk button.sm{background:var(--card)}

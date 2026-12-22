@@ -60,6 +60,7 @@ const Sheet = (() => {
         else if (f.t === 'ck') { await d.q(f.l); await d.checks(f.o, a || []); }
         else if (f.t === 'tb') { await d.q(f.l === '정확도는 자동으로 계산돼요' ? '데이터 실험 기록' : f.l); await d.table([['', ...f.cols, ...(f.acc ? ['정확도'] : [])], ...f.rows.map((r, y) => [r, ...f.cols.map((_, x) => String(a?.[y + '_' + x] ?? '')), ...(f.acc ? [a?.[y + '_0'] && !isNaN(a[y + '_0']) ? Math.round(a[y + '_0'] * 10) + '%' : ''] : [])])]); }
         else if (f.t === 'im' || f.t === 'sk') { const L = []; while (F[i] && (F[i].t === 'im' || F[i].t === 'sk')) { if (v[F[i].id] || F[i + 1]?.t === f.t || L.length) L.push([F[i].l, await img(v[F[i].id])]); else L.push([F[i].l, null]); i++; } i--; await d.pics(L); }
+        else if (f.t === 'st') { await d.q('온라인 전시회에 올린 사이트'); await d.text(a?.t || '—', { gap: 26 }); }
         else if (f.t === 'fs') { const L = []; for (const y of a || []) L.push([y.n, await img(y.i)]); await d.q(f.l); if (L.length) await d.pics(L); else await d.text('—', { gap: 26 }); }
         else if (f.t === 'co') { const L = []; while (F[i]?.t === 'co') { L.push([F[i].l, v[F[i].id] || F[i].d]); i++; } i--; await d.colors(L); }
         else if (f.t === 'mk') { const t = f.ids.map(k => v[k]).filter(Boolean).join(', '); if (t) { await d.q(f.l); await d.text(t, { w: 600, bar: INK, gap: 26 }); } }
@@ -68,7 +69,7 @@ const Sheet = (() => {
       }
     }
     for (const w of works) {
-      await d.page(); await d.text('내 작품 · ' + (LESSONS[w.lesson]?.[2] || ''), { s: 22, w: 600, c: MUTE }); await d.text(w.title, { s: 38, w: 700, gap: 14 }); await d.pics([['', await img(w.img)]], true);
+      await d.page(); await d.text('내 작품 · ' + (LESSONS[w.lesson]?.[2] || ''), { s: 22, w: 600, c: MUTE }); await d.text(w.title, { s: 38, w: 700, gap: 14 }); await d.pics([['', await img((isSite(w) ? 't:' : '') + w.img)]], true);
       for (const [l, t] of [['사용 도구', w.tool], ['사용한 프롬프트', w.prompt], ['작품 설명', w.desc]]) if (t) { await d.q(l); await d.text(t, { gap: 18 }); }
       await d.text('이 작품은 AI로 생성한 이미지를 바탕으로 편집해 완성했습니다.', { s: 22, c: MUTE });
     }
