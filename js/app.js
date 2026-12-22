@@ -15,7 +15,7 @@ function Base(root,raw,tag){
   o.say=m=>{o.$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;root.append(d);setTimeout(()=>d.remove(),2800)};
   o.guard=f=>async(...a)=>{try{return await f(...a)}catch(e){o.say(e.message)}};
   o.copy=async t=>{try{await navigator.clipboard.writeText(t);o.say('복사했어요.')}catch(e){const x=document.createElement('textarea');x.value=t;root.append(x);x.select();let k=false;try{k=document.execCommand('copy')}catch(_){}x.remove();o.say(k?'복사했어요.':'복사하지 못했어요. 글을 직접 선택해 주세요.')}};
-  o.src=n=>o.imgs['s'+n]||(o.imgs['s'+n]=Promise.resolve('slides/'+String(n).padStart(3,'0')+'.webp'));
+  o.src=n=>o.imgs['s'+n]||(o.imgs['s'+n]=Promise.resolve('slides/'+String(n).padStart(3,'0')+'.webp?v=2'));
   o.pic=id=>o.imgs[id]||(o.imgs[id]=o.api('img',{id},4).catch(e=>{delete o.imgs[id];throw e}));
   o.fill=(el=root)=>el.querySelectorAll('img[data-i]').forEach(i=>{const id=i.dataset.i;delete i.dataset.i;o.pic(id).then(s=>{i.src=s}).catch(()=>{i.alt='이미지를 불러오지 못했어요'})});
   o.slide=(box,n)=>{box.dataset.n=n;const set=(img,er)=>{if(box.dataset.n!=n)return;let i=box.querySelector('img'),e=box.querySelector('.er');if(img){if(!i){i=new Image;box.prepend(i)}i.alt=n+'쪽 '+title(n);i.src=img}e?.remove();if(er)box.insertAdjacentHTML('beforeend','<div class="er">'+E(er)+'</div>')};const slow=setTimeout(()=>set(null,n+'쪽을 불러오는 중…'),500);o.src(n).then(s=>{clearTimeout(slow);set(s)}).catch(e=>{clearTimeout(slow);set(null,e.message)});clearTimeout(o.pre);o.pre=setTimeout(()=>{for(const k of[n+1,n+2])if(k<=LAST)o.src(k).then(s=>{new Image().src=s}).catch(()=>{})},600+Math.random()*1500)};
