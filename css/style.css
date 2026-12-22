@@ -84,3 +84,4 @@ dialog{border:0;border-radius:14px;padding:20px;width:min(720px,calc(100vw - 24p
 .qb{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:820px;width:100%;align-self:center}.qb li{display:flex;gap:14px;align-items:center;background:#ffffff1f;border-radius:10px;padding:10px 16px;font-size:clamp(17px,1.9cqw,25px)}.qb li span{flex:1;font-weight:600}.qb li i{font-style:normal;font-variant-numeric:tabular-nums}.qb .top{background:#F2B84B;color:#14234B}.qb .me{outline:4px solid #7FD0C8}
 .prg{display:block;height:7px;border-radius:4px;background:#0002;overflow:hidden;margin-top:5px}.prg s{display:block;height:100%;background:#1F8A84}.st1 .prg{background:var(--card)}
 .mk textarea{color:var(--ink)}
+.say{line-height:1.75;display:grid;gap:14px}.say .ask,.say .how{border-radius:10px;padding:12px 14px;background:var(--soft);line-height:1.6}.say .ask{background:#F2B84B;color:#14234B}.say b{font-size:15px}.say .how{font-size:.88em}

@@ -39,6 +39,7 @@
 | `js/activities.js` | 쪽마다 학생이 하는 활동 |
 | `js/app.js` | 학생 화면과 선생님 화면 |
 | `js/download.js` | 활동지 PDF 만들기 |
+| `js/script.js` | 쪽마다 선생님 강의 대본 |
 | `js/quiz.js` | 퀴즈 대회 15문제 |
 | `js/camera.js` | 18쪽 카메라 3D 장면 |
 | `js/store.js` | 파이어베이스 연결 |
