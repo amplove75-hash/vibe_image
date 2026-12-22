@@ -283,22 +283,28 @@ function Teacher(root,raw,opt={}){
   }
   const lp=(n,i)=>{let t=0,c=0;for(let p=LESSONS[i][0];p<=LESSONS[i][1];p++)if(fields(p).length){c++;t+=matrix[n]?.[p]||0}return Math.round(t/c)};
   const short=['준비','1차시','2차시','3차시','4차시','5차시','6차시'];
-  function progress(){const N=L?.students||[];return`<div class="row" style="margin-bottom:10px"><b>워크북 완성도 (%)</b><span class="sp"></span><button class="sm" data-a="copyp">표 복사</button></div><div class="scx"><table class="mx"><tr><th>학생</th>${short.map(s=>`<th>${s}</th>`).join('')}</tr>${N.map(s=>`<tr><td>${E(s.nick)}</td>${short.map((_,i)=>{const v=lp(s.num,i);return`<td style="background:color-mix(in srgb,#1F8A84 ${v*.55}%,transparent)">${v}</td>`}).join('')}</tr>`).join('')}</table></div><p class="m" style="margin-top:8px">학생 이름은 ‘실시간’에서 누르면 쓴 내용을 모두 볼 수 있어요.</p><h3 style="margin:18px 0 8px">활동지 내려받기</h3><div class="row"><select id="dlpart" aria-label="받을 차시" style="width:auto;flex:1;min-width:150px"><option value="">전체 차시 + 작품</option>${short.map((x,i)=>`<option value="${i}">${i?x:'오리엔테이션'}</option>`).join('')}</select><button class="pri" data-a="dlall">반 전체 받기</button></div><p class="m" style="margin-top:6px">학생마다 PDF 하나씩 만들어 압축 파일(zip) 하나로 받아요.</p>`}
+  function progress(){const N=L?.students||[],sel=o.$('#dlpart')?.value||'';return`<h3 style="margin-bottom:8px">활동지 내려받기</h3><label class="row" style="margin-bottom:8px"><span>받을 차시</span><select id="dlpart" style="width:auto;flex:1;min-width:150px"><option value="">전체 차시 + 작품</option>${short.map((x,i)=>`<option value="${i}"${sel===String(i)?' selected':''}>${i?x:'오리엔테이션'}</option>`).join('')}</select></label><div class="row"><button class="pri" data-a="dlall">반 전체 PDF 한 파일</button><button data-a="dlzip">학생별 PDF 압축 파일</button></div><p class="m" style="margin:6px 0 20px">한 명만 받으려면 아래 표에서 그 학생의 PDF 버튼을 누르세요.</p><div class="row" style="margin-bottom:10px"><b>워크북 완성도 (%)</b><span class="sp"></span><button class="sm" data-a="copyp">표 복사</button></div><div class="scx"><table class="mx"><tr><th>학생</th><th>활동지</th>${short.map(s=>`<th>${s}</th>`).join('')}</tr>${N.map(s=>`<tr><td>${E(s.nick)}</td><td><button class="sm" data-a="dlone" data-v="${E(s.num)}" aria-label="${E(s.nick)} 활동지 PDF 받기">PDF</button></td>${short.map((_,i)=>{const v=lp(s.num,i);return`<td style="background:color-mix(in srgb,#1F8A84 ${v*.55}%,transparent)">${v}</td>`}).join('')}</tr>`).join('')}</table></div><p class="m" style="margin-top:8px">학생 이름은 ‘실시간’에서 누르면 쓴 내용을 모두 볼 수 있어요.</p>`}
   async function openTab(t){tab=t;last='';paint();pane(true);if(t==='work'){W=await o.api('tworks',{cls},3);if(tab===t)pane(true)}if(t==='prog'){matrix=await o.api('tmatrix',{cls},3);if(tab===t)pane(true)}if(t==='ans'||t==='live')poll().catch(()=>{})}
   async function stu(n){
     const s=L.students.find(x=>x.num===n),v=await o.api('tstudent',{cls,num:n},3);const P=Object.keys(v).map(Number).sort((a,b)=>a-b).filter(p=>META[p-1]&&plain(p,v[p]));
     o.dlg(`<h2>${E(s.nick)}</h2>${P.map(p=>`<section><h3>${p}쪽 ${E(title(p))}</h3><p style="white-space:pre-wrap">${E(plain(p,v[p]))}</p></section>`).join('')||'<p>아직 쓴 내용이 없어요.</p>'}<div class="row"><button class="pri" data-a="dls" data-v="${E(n)}">활동지 PDF로 받기</button><button class="warn" data-a="drop" data-v="${E(n)}">학생 기록 삭제</button><button data-a="x">닫기</button></div>`);
   }
+  /* 한 학생의 활동지 재료. 쓴 것이 없으면 null */
   async function sheetOf(num,l,W){
     const ans=await o.api('tstudent',{cls,num},3),pages=Sheet.filled(ans,l),works=l==null?W.filter(w=>w.num===num):[];
-    return pages.length||works.length?Sheet.pdf({nick:who(num),cname:cname(),ans,pages,works,pic:id=>o.api('img',{id},3)}):null;
+    return pages.length||works.length?{nick:who(num),cname:cname(),ans,pages,works,pic:id=>o.api('img',{id},3)}:null;
   }
+  const part=()=>{const x=o.$('#dlpart')?.value;return x?+x:null},worksFor=async l=>l==null?(await o.api('tworks',{cls},3)).works:[];
+  async function busy(b,f){const t=b.textContent;b.disabled=true;b.textContent='만드는 중…';try{await f()}finally{b.disabled=false;b.textContent=t}}
+  const one=(v,b,l)=>busy(b,async()=>{const f=await sheetOf(v,l,await worksFor(l));if(!f)return o.say(who(v)+' 학생은 아직 쓴 활동지가 없어요.');Sheet.save(await Sheet.pdf(f),Sheet.clean(`AI아트_${f.nick}_${Sheet.part(l)}`)+'.pdf');o.say(f.nick+' 학생의 활동지를 내려받았어요.')});
+  const all=(b,zip)=>busy(b,async()=>{
+    const l=part(),c=cname(),N=[...L.students],W=await worksFor(l),files=[],d=zip?null:Sheet.book();let n=0;
+    for(let i=0;i<N.length;i++){b.textContent=`만드는 중 ${i+1}/${N.length}`;const f=await sheetOf(N[i].num,l,W);if(!f)continue;n++;zip?files.push([Sheet.clean(f.nick)+'.pdf',await Sheet.pdf(f)]):await Sheet.draw(d,f)}
+    if(!n)return o.say('아직 쓴 활동지가 없어요.');
+    Sheet.save(zip?await Sheet.zip(files):await d.end(),Sheet.clean(`AI아트_${c}_${Sheet.part(l)}`)+(zip?'.zip':'.pdf'));o.say(`${n}명의 활동지를 내려받았어요.`)});
   const A={student:()=>opt.student(),
-    dls:async(v,b)=>{const t=b.textContent;b.disabled=true;b.textContent='만드는 중…';try{const f=await sheetOf(v,null,(await o.api('tworks',{cls},3)).works);if(!f)return o.say('아직 쓴 활동지가 없어요.');Sheet.save(f,Sheet.clean(`AI아트_${who(v)}_전체`)+'.pdf')}finally{b.disabled=false;b.textContent=t}},
-    dlall:async(v,b)=>{const x=o.$('#dlpart').value,l=x===''?null:+x,c=cname(),N=[...L.students],t=b.textContent,out=[];b.disabled=true;
-      try{const W=l==null?(await o.api('tworks',{cls},3)).works:[];for(let i=0;i<N.length;i++){b.textContent=`만드는 중 ${i+1}/${N.length}`;const f=await sheetOf(N[i].num,l,W);if(f)out.push([Sheet.clean(N[i].nick)+'.pdf',f])}
-        if(!out.length)return o.say('아직 쓴 활동지가 없어요.');Sheet.save(await Sheet.zip(out),Sheet.clean(`AI아트_${c}_${Sheet.part(l)}`)+'.zip');o.say(`${out.length}명의 활동지를 내려받았어요.`)}
-      finally{b.disabled=false;b.textContent=t}},out:()=>o.logout(),choose,classes:o.guard(async()=>{C=(await o.api('tclasses')).classes;pick()}),
+dls:(v,b)=>one(v,b,null),dlone:(v,b)=>one(v,b,part()),dlall:(v,b)=>all(b,false),dlzip:(v,b)=>all(b,true),
+    out:()=>o.logout(),choose,classes:o.guard(async()=>{C=(await o.api('tclasses')).classes;pick()}),
     delc:async v=>{if(await o.ask('이 반의 학생, 기록, 작품이 모두 삭제돼요. 되돌릴 수 없어요.','모두 삭제')){C=await o.api('tdrop',{cls:v});pick()}},
     go:v=>go(page+ +v),big:()=>{big=!big;paint()},follow:()=>set({follow:!S.follow}),lock:()=>set({lock:!S.lock}),reveal:()=>set({reveal:{...S.reveal,[page]:!S.reveal[page]}}),
     timer:v=>+v?set({timerMin:+v}):set({timer:null}),nnote:()=>{o.$('.nt input').value='';set({notice:'',spot:null})},tab:openTab,names:()=>{names=!names;pane(true)},

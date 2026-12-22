@@ -6,7 +6,8 @@ const Sheet = (() => {
   function save(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
   const load = src => new Promise((ok, no) => { const i = new Image; i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
-  function Doc(who, sub) {
+  function Doc() {
+    let who = '', sub = '';
     const c = document.createElement('canvas'), x = c.getContext('2d'), pages = []; c.width = W; c.height = H; let y = 0, open = false;
     const font = (s, w) => { x.font = `${w} ${s}px ${FONT}`; };
     async function close() { if (!open) return; font(20, 500); x.fillStyle = MUTE; x.textAlign = 'center'; x.fillText(String(pages.length + 1), W / 2, H - 48); x.textAlign = 'left'; const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .86)); pages.push(new Uint8Array(await b.arrayBuffer())); open = false; }
@@ -39,16 +40,17 @@ const Sheet = (() => {
       const at = n, N = 3 + pages.length * 3; put(`xref\n0 ${N}\n0000000000 65535 f \n` + Array.from({ length: N - 1 }, (_, i) => String(pos[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`);
       return new Blob(out, { type: 'application/pdf' });
     }
-    return { page, text, q, head, chips, checks, table, pics, colors, graph, end };
+    return { set: (a, b) => { who = a; sub = b; }, page, text, q, head, chips, checks, table, pics, colors, graph, end };
   }
 
   const has = (p, v) => fields(p).some(f => { const x = v?.[f.id]; return Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.values(x).some(y => String(y).trim()) : x != null && String(x).trim(); });
   /* 쓴 내용이 있는 활동 쪽만 골라요. lesson이 없으면 전체 */
   const filled = (ans, lesson) => { const o = []; for (let p = 1; p <= LAST; p++) if ((lesson == null || lessonOf(p) === lesson) && has(p, ans[p])) o.push(p); return o; };
 
-  async function pdf({ nick, cname, ans, pages, works = [], pic }) {
+  /* 한 학생의 활동지를 문서 d에 이어서 그려요 */
+  async function draw(d, { nick, cname, ans, pages, works = [], pic }) {
     const sample = nick + cname + '가나다'; await Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 24px "Pretendard Variable"`, sample + JSON.stringify(pages.map(p => [title(p), ACT[p], ans[p]])) + JSON.stringify(works)).catch(() => {})));
-    const d = Doc(nick, cname + ' · ' + today()), img = async id => { try { return id ? await load(await pic(id)) : null; } catch (e) { return null; } }; await d.page();
+    d.set(nick, cname + ' · ' + today()); const img = async id => { try { return id ? await load(await pic(id)) : null; } catch (e) { return null; } }; if (pages.length) await d.page();
     for (const p of pages) {
       const v = ans[p] || {}, F = ACT[p]; await d.head(p, title(p), /^(im|sk)$/.test(F.find(f => KEEP.includes(f.t))?.t) ? 640 : 200);
       for (let i = 0; i < F.length; i++) {
@@ -69,8 +71,8 @@ const Sheet = (() => {
       for (const [l, t] of [['사용 도구', w.tool], ['사용한 프롬프트', w.prompt], ['작품 설명', w.desc]]) if (t) { await d.q(l); await d.text(t, { gap: 18 }); }
       await d.text('이 작품은 AI로 생성한 이미지를 바탕으로 편집해 완성했습니다.', { s: 22, c: MUTE });
     }
-    return d.end();
   }
+  async function pdf(one) { const d = Doc(); await draw(d, one); return d.end(); }
 
   /* 압축하지 않는 zip (PDF 여러 개 묶기) */
   const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
@@ -80,5 +82,5 @@ const Sheet = (() => {
     for (const [name, blob] of files) { const n = enc.encode(name), d = new Uint8Array(await blob.arrayBuffer()); let c = ~0; for (const b of d) c = crcT[(c ^ b) & 255] ^ c >>> 8; c = ~c >>> 0; const base = [[20, 2], [0x800, 2], [0, 2], [dt[0], 2], [dt[1], 2], [c, 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]], h = rec(0x04034b50, base); out.push(h, n, d); dir.push(rec(0x02014b50, [[20, 2], ...base, [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]), n); at += h.length + n.length + d.length; }
     const size = dir.reduce((s, b) => s + b.length, 0); return new Blob([...out, ...dir, rec(0x06054b50, [[0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [at, 4], [0, 2]])], { type: 'application/zip' });
   }
-  return { pdf, zip, save, clean, filled, part: l => l == null ? '전체' : l ? l + '차시' : '오리엔테이션' };
+  return { pdf, draw, book: Doc, zip, save, clean, filled, part: l => l == null ? '전체' : l ? l + '차시' : '오리엔테이션' };
 })();
