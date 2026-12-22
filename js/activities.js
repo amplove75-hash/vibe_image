@@ -21,7 +21,7 @@ const ACT={
 15:[ch('tip','가장 먼저 써 볼 팁은?',['중요한 것을 앞에','쉼표로 나누기','영어 키워드 섞기','빼고 싶은 것 따로','한 번에 하나만 바꾸기'])],
 16:[tx('v1','1차 · 초안','고양이 그림',1),tx('v2','2차 · 수정: 장면과 화풍을 더해요','',2),tx('v3','3차 · 완성: 분위기·디테일·색·구도까지','',3)],
 17:[ch('fav','가장 써 보고 싶은 화풍은?',['anime style','watercolor','oil painting','photorealistic','3D render','pixel art','paper cut','cyberpunk'])],
-18:[ch('cam','내 장면에 어울리는 카메라 키워드는?',['close-up','upper body','full body','wide shot','top view','low angle','side view'])],
+18:[{t:'cam',k:'cam'},ch('cam','내 장면에 어울리는 카메라 키워드는?',['close-up','upper body','full body','wide shot','top view','low angle','side view'])],
 20:prep('크롬 브라우저','Leonardo 로그인','토큰 가계부(10쪽)','필기구'),
 21:[tx('ex','AI가 그림을 그리는 원리를 내 말로 한 문장','AI는 그림을 복사하는 것이 아니라…')],
 23:[ch('col','내 그림에 써 보고 싶은 배색은?',['보색 대비','유사색 조화','삼각 배색']),tx('pair','프롬프트에 넣을 색 이름','orange and blue complementary colors',1)],
